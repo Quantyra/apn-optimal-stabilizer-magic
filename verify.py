@@ -1,28 +1,47 @@
 #!/usr/bin/env python3
-"""Executable zero-float exact-arithmetic verification suite for:
-"Exact APN-Optimality of Stabilizer Renyi-2 Magic on Boolean Graph States
-and Zero-Gap All-n Carry-Automaton Block-Product Impossibility"
+"""Executable exact-arithmetic verification suite for:
+"Stabilizer-Fidelity Dichotomy, Strengthened Difference-Energy Bounds,
+and Zero-Gap Carry-Automaton Magic Certificates for Boolean Graph States"
 
 Requirements: Python 3.10+ (standard library only, zero external packages).
 Run with:
     python -O -u -B -W error verify.py
+    python -u -B -W error verify.py
 
-Every verification check uses 100% exact integer / Fraction arithmetic
-(zero floating-point operations anywhere in this file, verified by an AST
-self-audit) and explicit RuntimeError checks (zero assert statements).
+All mathematical verification predicates, sampling, and carry-automaton
+certificates use 100% exact integer / Fraction arithmetic with explicit
+RuntimeError checks (zero bare assert statements), accompanied by a
+syntactic AST safeguard checking for float literals, true division,
+math imports, negative integer exponents, and Random.sample calls.
 """
 from __future__ import annotations
 
 import ast
 from collections import deque
 from fractions import Fraction
-import random
 import time
 
 
 # =============================================================================
-# Core Utilities (Zero-Float, Zero-Assert)
+# Core Utilities (Pure Integer / Fraction, Zero Bare Asserts)
 # =============================================================================
+
+class IntPRNG:
+    """Deterministic pure-integer SplitMix64 PRNG (no stdlib random/math floats)."""
+
+    def __init__(self, seed: int) -> None:
+        self.state = seed & 0xFFFFFFFFFFFFFFFF
+
+    def next_u64(self) -> int:
+        self.state = (self.state + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+        z = self.state
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+        return z ^ (z >> 31)
+
+    def getrandbits(self, k: int) -> int:
+        check(0 <= k <= 64, "k out of range for SplitMix64")
+        return self.next_u64() & ((1 << k) - 1)
 
 def check(cond: bool, msg: str) -> None:
     if not cond:
@@ -54,40 +73,86 @@ def check_log2_ratio_lt(num: int, den: int, a: int, b: int) -> bool:
     return (num ** b) * (1 << (-a)) < (den ** b)
 
 
+def check_rounded_4dec_m2(m: int, n8: int, d_scaled_1e4: int) -> None:
+    """Certify in exact integer arithmetic that M_2 = 4m - log2(n8) rounds to d_scaled_1e4 / 10^4.
+    Handles both exact integers (when n8 is a power of 2) and non-integer strict rounding intervals:
+        (2d - 1) / 20000 < 4m - log2(n8) < (2d + 1) / 20000.
+    """
+    if (n8 & (n8 - 1)) == 0:
+        exact_m2 = 4 * m - (n8.bit_length() - 1)
+        check(exact_m2 * 10000 == d_scaled_1e4, f"exact M_2 mismatch at m={m}, n8={n8}")
+        return
+    # 80000*m - (2d + 1) < 20000 * log2(n8) < 80000*m - (2d - 1)
+    lo_exp = 80000 * m - (2 * d_scaled_1e4 + 1)
+    hi_exp = 80000 * m - (2 * d_scaled_1e4 - 1)
+    p = pow(n8, 20000)
+    check(lo_exp >= 0 and (1 << lo_exp) < p < (1 << hi_exp), f"4-dec M_2 rounding check failed m={m}, n8={n8}")
+
+
+def check_rounded_4dec_gb(b: int, d_scaled_1e4: int) -> None:
+    """Certify in exact integer arithmetic that g(b) = (1/b) log2((2^b + 1)/2)
+    lies strictly inside the 4-decimal rounding interval ((2d - 1)/20000, (2d + 1)/20000).
+    """
+    # 2^{20000 + b*(2d - 1)} < (2^b + 1)^{20000} < 2^{20000 + b*(2d + 1)}
+    p = pow((1 << b) + 1, 20000)
+    lo_exp = 20000 + b * (2 * d_scaled_1e4 - 1)
+    hi_exp = 20000 + b * (2 * d_scaled_1e4 + 1)
+    check((1 << lo_exp) < p < (1 << hi_exp), f"4-dec g({b}) rounding check failed")
+
+
+def check_rounded_2dec_fraction(val: Fraction, d_scaled_100: int) -> None:
+    """Certify in exact Fraction arithmetic that val rounds strictly to d_scaled_100 / 100."""
+    lo = Fraction(2 * d_scaled_100 - 1, 200)
+    hi = Fraction(2 * d_scaled_100 + 1, 200)
+    check(lo < val < hi, f"2-dec rounding check failed: {val} not in ({lo}, {hi})")
+
+
+def sample_distinct(rng: IntPRNG, n_bits: int, size: int) -> list[int]:
+    """Pure-integer distinct sampling from {0, ..., 2^{n_bits}-1} using IntPRNG (zero floats)."""
+    check(0 <= size <= (1 << n_bits), "invalid sample size")
+    seen: set[int] = set()
+    result: list[int] = []
+    while len(result) < size:
+        x = rng.getrandbits(n_bits)
+        if x not in seen:
+            seen.add(x)
+            result.append(x)
+    return result
+
+
 # =============================================================================
-# 0. Static Zero-Float & Zero-Assert AST Self-Audit
+# 0. Syntactic AST Safeguard
 # =============================================================================
 
-def check_0_static_zero_float_audit() -> None:
-    print("=== [0] Static AST Self-Audit (Zero Floats, Zero True-Division, Zero Asserts) ===")
+def check_0_static_ast_safeguard() -> None:
+    print("=== [0] Syntactic AST Safeguard (Zero Asserts, Float Literals, '/', math, Random.sample) ===")
     with open(__file__, "r", encoding="utf-8") as fh:
         source = fh.read()
     tree = ast.parse(source, filename=__file__)
     for node in ast.walk(tree):
-        check(not isinstance(node, ast.Assert), "assert statement forbidden (must survive -O)")
+        check(not isinstance(node, ast.Assert), "bare assert statement forbidden (must survive -O)")
         if isinstance(node, ast.Constant):
             check(not isinstance(node.value, float), f"float literal found: {node.value!r}")
         if isinstance(node, ast.BinOp):
             check(not isinstance(node.op, ast.Div), "true-division operator '/' forbidden")
+            if isinstance(node.op, ast.Pow) and isinstance(node.right, ast.UnaryOp):
+                check(not isinstance(node.right.op, ast.USub), "negative exponent literal forbidden")
         if isinstance(node, ast.AugAssign):
             check(not isinstance(node.op, ast.Div), "true-division '/=' forbidden")
         if isinstance(node, ast.Import):
             for alias in node.names:
-                check(alias.name != "math", "import math forbidden in zero-float verifier")
+                check(alias.name not in ("math", "random"), f"import {alias.name} forbidden")
         if isinstance(node, ast.ImportFrom):
-            check(node.module != "math", "from math import ... forbidden")
-        if isinstance(node, ast.Name):
-            if node.id == "float":
-                # Only allowed in the isinstance(..., float) check inside this very function.
-                pass
-    # Verify 'float' appears ONLY once as a Name node (the isinstance check above).
+            check(node.module not in ("math", "random"), f"from {node.module} import ... forbidden")
+        if isinstance(node, ast.Attribute):
+            check(node.attr != "sample", "Random.sample forbidden (uses internal float log/ceil)")
     float_names = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "float"]
-    check(len(float_names) == 1, f"expected exactly 1 'float' AST Name (self-audit), got {len(float_names)}")
-    print("  PASS: 0 asserts, 0 float literals, 0 '/' ops, 0 math imports, 100% pure int/Fraction.")
+    check(len(float_names) == 1, f"expected 1 'float' AST Name (this audit), got {len(float_names)}")
+    print("  PASS: 0 asserts, 0 float literals, 0 '/' ops, 0 math imports, 0 Random.sample calls.")
 
 
 # =============================================================================
-# Finite-Field Arithmetic over GF(2^m)
+# Finite-Field Arithmetic over GF(2^m) = GF(2)[x] / (poly)
 # =============================================================================
 
 IRRED_POLYS: dict[int, int] = {
@@ -138,8 +203,8 @@ def gf_cube(v: int, m: int, poly: int) -> int:
 
 
 def verify_irreducible_polys() -> None:
-    """Independently certify that each poly in IRRED_POLYS is irreducible over GF(2)
-    by checking that every nonzero element in GF(2)[x]/(poly) has inverse a^{2^m - 2}.
+    """Certify that each poly in IRRED_POLYS is irreducible over GF(2) by checking that
+    every nonzero element in GF(2)[x]/(poly) has multiplicative inverse a^{2^m - 2}.
     """
     for m, poly in IRRED_POLYS.items():
         check((poly >> m) == 1 and (poly & 1) == 1, f"bad degree/const term for m={m}")
@@ -180,8 +245,8 @@ def exact_full_pauli_2_neg_m2(T_vals: list[int], n: int) -> Fraction:
 
 
 def exact_subset_energy_and_n8(T_vals: list[int]) -> tuple[int, int, int]:
-    """Compute exact (E_+(T), N_8(T), max_{a!=0} |T cap (T^a)|) in O(E_+(T)) time
-    and verify the per-difference lower bound E_+(T_a) >= 6 s(a)^2 - 8 s(a) for all a != 0.
+    """Compute exact (E_+(T), N_8(T), max_{a!=0} |T cap (T^a)|) in O(E_+(T)) dictionary ops,
+    and verify the strengthened per-difference bound E_+(T_a) >= 6 s(a)^2 - 8 s(a) for all a != 0.
     """
     diffs: dict[int, list[int]] = {}
     for x in T_vals:
@@ -189,7 +254,6 @@ def exact_subset_energy_and_n8(T_vals: list[int]) -> tuple[int, int, int]:
             diffs.setdefault(x ^ y, []).append(x)
     E_plus = sum(len(xs) * len(xs) for xs in diffs.values())
     max_s = max((len(xs) for a, xs in diffs.items() if a != 0), default=0)
-    # a = 0 contributes E_+(T_0) = E_+(T); compute a != 0 directly:
     N8 = E_plus
     for a, xs in diffs.items():
         if a == 0:
@@ -252,7 +316,6 @@ def build_agl32_and_rm13() -> tuple[list[tuple[int, ...]], set[int], list[list[l
                     rm13.add(mask)
     check(len(rm13) == 16, f"|RM(1,3)| must be 16, got {len(rm13)}")
 
-    # Verify every permutation in AGL(3,2) preserves RM(1,3) and verify 2-transitivity.
     perms_by_p01: list[list[list[tuple[int, ...]]]] = [[[] for _ in range(8)] for _ in range(8)]
     for p in perms:
         perms_by_p01[p[0]][p[1]].append(p)
@@ -270,9 +333,7 @@ def build_agl32_and_rm13() -> tuple[list[tuple[int, ...]], set[int], list[list[l
 
 
 def count_rm13_8tuples_direct(T_vals: list[int], n: int, rm13: set[int]) -> int:
-    """Directly count 8-tuples in T^8 whose every bit plane lies in RM(1,3) via
-    (x, h1, h2, h3) parameterization (for small T).
-    """
+    """Directly count 8-tuples in T^8 whose every bit plane lies in RM(1,3)."""
     T_set = set(T_vals)
     count = 0
     for x in T_vals:
@@ -305,14 +366,14 @@ def count_rm13_8tuples_direct(T_vals: list[int], n: int, rm13: set[int]) -> int:
 
 
 # =============================================================================
-# 1. Exact 4^n Pauli-Sum & RM(1,3) Cross-Checks (Proposition 1)
+# 1. Exact 4^n Pauli-Sum, RM(1,3) & Exact CCZ Amplitude Cross-Checks
 # =============================================================================
 
-def check_1_pauli_and_gowers_u3(rm13: set[int]) -> None:
-    print("\n=== [1] Direct 4^n Pauli-Sum vs. Gowers-U^3 & RM(1,3) Cross-Checks (Prop. 1) ===")
+def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
+    print("\n=== [1] Direct 4^n Pauli-Sum, RM(1,3) & Exact CCZ Clifford Checks (Prop. 1, Thm. 2(3)) ===")
     verify_irreducible_polys()
 
-    # Graph states: Gold cube & AES-inversion for m = 2, 3, 4 (n = 4, 6, 8; up to 4^8 = 65,536 Paulis)
+    # Graph states: Gold cube & field inversion for m = 2, 3, 4 (n = 4, 6, 8; up to 4^8 = 65,536 Paulis)
     for m in (2, 3, 4):
         poly = IRRED_POLYS[m]
         M = 1 << m
@@ -327,8 +388,8 @@ def check_1_pauli_and_gowers_u3(rm13: set[int]) -> None:
                 check(rm_cnt == n8, f"RM(1,3) count mismatch at m={m} {name}")
         print(f"  m={m} (n={n}q, 4^n={1 << (2 * n):5d} Paulis): k^3 & inv EXACT Pauli == Gowers-U^3 PASS")
 
-    # Multiplication-graph state |Gamma_{3, m}> for m = 1, 2 (n = 4, 6)
-    for m in (1, 2):
+    # Multiplication-graph state |Gamma_{3, m}> for m = 0, 1, 2 (n = 2, 4, 6)
+    for m in (0, 1, 2):
         M = 1 << m
         n = 2 * m + 2
         T_vals = [((3 * k) << m) | k for k in range(M)]
@@ -339,21 +400,49 @@ def check_1_pauli_and_gowers_u3(rm13: set[int]) -> None:
         check(rm_cnt == n8, f"RM(1,3) count mismatch on Gamma_{{3,{m}}}")
         print(f"  |Gamma_{{3,{m}}}> (n={n}q, 4^n={1 << (2 * n):4d} Paulis): EXACT Pauli == Gowers-U^3 == RM(1,3) (N8={n8}) PASS")
 
-    # Arbitrary non-power-of-2 subsets T at n = 4, 6
-    rng = random.Random(20261217)
-    for n, sizes in ((4, (3, 5, 7, 11)), (6, (5, 9, 13))):
+    # Arbitrary non-power-of-2 subsets T at n = 4, 6 using pure-integer sample_distinct (ZERO floats!)
+    rng = IntPRNG(20261217)
+    for n, sizes in ((4, (1, 3, 5, 7, 11)), (6, (5, 9, 13))):
         for sz in sizes:
-            T_vals = rng.sample(range(1 << n), sz)
+            T_vals = sample_distinct(rng, n, sz)
             _, n8, _ = exact_subset_energy_and_n8(T_vals)
             p_exact = exact_full_pauli_2_neg_m2(T_vals, n)
             check(p_exact == Fraction(n8, sz ** 4), f"Random subset mismatch n={n} |T|={sz}")
             if n == 4:
                 check(count_rm13_8tuples_direct(T_vals, n, rm13) == n8, "RM(1,3) random subset mismatch")
-    print("  Arbitrary non-power-of-2 subsets (|T| in {3,5,7,9,11,13}, n in {4,6}): EXACT PASS")
+    print("  Arbitrary subsets (|T| in {1,3,5,7,9,11,13}, n in {4,6}, pure-int sampling): EXACT PASS")
 
-    # Verify exact Clifford equivalence |Gamma_{k^3, 2}> ~ |0> tensor |CCZ> on Pauli spectrum (2^{-M_2} = 11/32)
-    # Compute 2^{-M_2(|CCZ>)} directly over all 64 3-qubit Paulis in exact integer arithmetic!
-    # |CCZ> = 2^{-3/2} sum_{x in F_2^3} (-1)^{x0 x1 x2} |x>
+    # Exact amplitude-by-amplitude Clifford transformation check (Major #3):
+    # Bit ordering: (y1, y0, k1, k0) with bit 3 = y1, bit 2 = y0, bit 1 = k1, bit 0 = k0.
+    # |Gamma_{k^3, 2}> = (1/2) sum_{k=0}^3 |k^3, k>.
+    # Apply I_{y1} tensor (H X)_{y0} tensor X_{k1} tensor X_{k0}:
+    # First apply X on bits 2, 1, 0 (XOR with 0b0111 = 7), scaled by 2*sqrt(2) -> initially 2 per basis state;
+    # Then apply sqrt(2)*H on bit 2: |0> -> |0> + |1>, |1> -> |0> - |1>, dividing by 2 gives exact scaled vector 2*sqrt(2)*|psi>!
+    T_k3_m2 = [(gf_cube(k, 2, IRRED_POLYS[2]) << 2) | k for k in range(4)]
+    check(T_k3_m2 == [0b0000, 0b0101, 0b0110, 0b0111], f"unexpected T_{{k^3,2}}: {T_k3_m2}")
+    # Step 1: apply X on qubits y0, k1, k0 (mask 0b0111):
+    after_x = [0] * 16
+    for state in T_k3_m2:
+        after_x[state ^ 0b0111] = 1  # represents amplitude 1/2
+    # Step 2: apply sqrt(2)*H on qubit y0 (bit 2, mask 0b0100):
+    # Resulting integer entries represent 2*sqrt(2) * amplitude!
+    after_hx = [0] * 16
+    for idx, amp in enumerate(after_x):
+        if amp == 0:
+            continue
+        bit_y0 = (idx >> 2) & 1
+        idx0 = idx & ~0b0100
+        idx1 = idx | 0b0100
+        if bit_y0 == 0:
+            after_hx[idx0] += amp
+            after_hx[idx1] += amp
+        else:
+            after_hx[idx0] += amp
+            after_hx[idx1] -= amp
+    # Expected 2*sqrt(2) * (|0> tensor |CCZ>): +1 on 0..6, -1 on 7, 0 on 8..15!
+    expected_0_ccz = [1, 1, 1, 1, 1, 1, 1, -1] + [0] * 8
+    check(after_hx == expected_0_ccz, f"amplitude mismatch: {after_hx} != {expected_0_ccz}")
+    # Also cross-check 2^{-M_2(|CCZ>)} = 11/32 directly over all 64 3-qubit Paulis:
     ccz_phase = [1 if x != 7 else -1 for x in range(8)]
     ccz_num = 0
     for a in range(8):
@@ -367,21 +456,22 @@ def check_1_pauli_and_gowers_u3(rm13: set[int]) -> None:
                     vec[j + h] = u - v
             h <<= 1
         ccz_num += sum(w * w * w * w for w in vec)
-    ccz_2_neg_m2 = Fraction(ccz_num, 8 * (8 ** 4))
-    check(ccz_2_neg_m2 == Fraction(11, 32), f"2^(-M_2(|CCZ>)) expected 11/32, got {ccz_2_neg_m2}")
-    T_k3_m2 = [(gf_cube(k, 2, IRRED_POLYS[2]) << 2) | k for k in range(4)]
+    check(Fraction(ccz_num, 8 * (8 ** 4)) == Fraction(11, 32), "2^(-M_2(|CCZ>)) != 11/32")
     check(exact_full_pauli_2_neg_m2(T_k3_m2, 4) == Fraction(11, 32), "Gamma_{k^3,2} != 11/32")
-    print("  Exact 3-qubit |CCZ> vs |Gamma_{k^3,2}> Pauli check: 2^{-M_2} = 11/32 EXACT PASS")
+    print("  Exact 16-amplitude check (I tensor HX tensor X tensor X)|Gamma_{k^3,2}> == |0>|CCZ> & 2^{-M_2}=11/32: PASS")
 
 
 # =============================================================================
-# 2. Exact APN-Optimality (Theorem 1) & Closed-Form Families (Theorem 3)
+# 2. Theorem 1, Theorem 3(1)-(2), and Complete Table 1 Certification
 # =============================================================================
 
-def check_2_apn_optimality_and_families() -> None:
-    print("\n=== [2] Exact APN-Optimality (Thm. 1) & Gold / AES-Inversion Closed Forms (Thm. 3) ===")
+def check_2_apn_optimality_and_table1() -> None:
+    print("\n=== [2] Strengthened Energy Bounds (Thm. 1), Families (Thm. 3) & Complete Table 1 ===")
 
-    # 2a. Gold cube k^3 for ALL m = 2..9 (both even and odd!)
+    # Displayed 4-decimal M_2 entries in Table 1 (scaled by 10^4):
+    table1_m2_k3 = {2: 15406, 3: 33561, 4: 52721, 5: 72318, 6: 92121, 7: 112023, 8: 131975, 9: 151951}
+    table1_m2_inv = {2: 0, 3: 33561, 4: 46917, 5: 72318, 6: 90425, 7: 112023, 8: 131531, 9: 151951}
+
     print("  [Gold cube |Gamma_{k^3, m}>, m = 2..9]:")
     for m in range(2, 10):
         poly = IRRED_POLYS[m]
@@ -395,9 +485,13 @@ def check_2_apn_optimality_and_families() -> None:
         im_sz = len(set(f_vals))
         exp_im = M if (m & 1) else ((M + 2) // 3)
         check(im_sz == exp_im, f"Gold cube m={m} SR={im_sz} != {exp_im}")
-        print(f"    m={m} (n={2*m:2d}q): DU=2, SR={im_sz:3d}, E_+={ep:7d}, N_8={n8:8d} [EXACT APN]")
+        check_rounded_4dec_m2(m, n8, table1_m2_k3[m])
+        print(
+            f"    m={m} (n={2*m:2d}q): DU=2, SR={im_sz:3d}, E_+={ep:7d}, N_8={n8:8d}, "
+            f"M_2~{table1_m2_k3[m] // 10000}.{table1_m2_k3[m] % 10000:04d} [EXACT APN & TABLE 1]"
+        )
 
-    # 2b. Second Gold power k^5 (i=2): APN iff gcd(2, m) == 1 (odd m)
+    # Second Gold power k^5 (i=2): APN iff gcd(2, m) == 1 (odd m)
     for m in range(3, 10):
         poly = IRRED_POLYS[m]
         M = 1 << m
@@ -409,28 +503,31 @@ def check_2_apn_optimality_and_families() -> None:
             check(du > 2 and ep > 3 * M * M - 2 * M and n8 > 7 * M * M - 6 * M, f"k^5 even m={m}")
     print("  Gold power k^5 (m=3..9): exact APN for odd m, strict sub-optimality for even m PASS")
 
-    # 2c. AES-inversion k^{2^m - 2} for ALL m = 2..9 (including literal AES-8-bit S-box at m=8!)
-    print("  [AES-Inversion |Gamma_{inv, m}>, m = 2..9]:")
+    print("  [Field inversion |Gamma_{inv, m}>, m = 2..9 (m=8: AES field-inversion component)]:")
     for m in range(2, 10):
         poly = IRRED_POLYS[m]
         M = 1 << m
         f_vals = [gf_inv(k, m, poly) for k in range(M)]
-        check(len(set(f_vals)) == M, f"AES-inv m={m} not bijective")
+        check(len(set(f_vals)) == M, f"field inversion m={m} not bijective")
         T_vals = [(f_vals[k] << m) | k for k in range(M)]
         ep, n8, du = exact_subset_energy_and_n8(T_vals)
         if m & 1:
-            check(du == 2, f"AES-inv odd m={m} du={du}")
-            check(ep == 3 * M * M - 2 * M, f"AES-inv odd m={m} E_+ mismatch")
-            check(n8 == 7 * M * M - 6 * M, f"AES-inv odd m={m} N_8 mismatch")
+            check(du == 2, f"inv odd m={m} du={du}")
+            check(ep == 3 * M * M - 2 * M, f"inv odd m={m} E_+ mismatch")
+            check(n8 == 7 * M * M - 6 * M, f"inv odd m={m} N_8 mismatch")
             tag = "ODD  (EXACT APN)"
         else:
-            check(du == 4, f"AES-inv even m={m} du={du}")
-            check(ep == 3 * M * M + 6 * M - 8, f"AES-inv even m={m} E_+ mismatch")
-            check(n8 == 7 * M * M + 50 * M - 56, f"AES-inv even m={m} N_8 mismatch")
-            tag = "EVEN (EXACT F_4)" + (" [AES-8]" if m == 8 else "")
-        print(f"    m={m} (n={2*m:2d}q): DU={du}, SR={M:3d}, E_+={ep:7d}, N_8={n8:8d} [{tag}]")
+            check(du == 4, f"inv even m={m} du={du}")
+            check(ep == 3 * M * M + 6 * M - 8, f"inv even m={m} E_+ mismatch")
+            check(n8 == 7 * M * M + 50 * M - 56, f"inv even m={m} N_8 mismatch")
+            tag = "EVEN (EXACT F_4)" + (" [RIJNDAEL]" if m == 8 else "")
+        check_rounded_4dec_m2(m, n8, table1_m2_inv[m])
+        print(
+            f"    m={m} (n={2*m:2d}q): DU={du}, SR={M:3d}, E_+={ep:7d}, N_8={n8:8d}, "
+            f"M_2~{table1_m2_inv[m] // 10000}.{table1_m2_inv[m] % 10000:04d} [{tag}]"
+        )
 
-    # 2d. Exhaustive strict iff verification over ALL 256 functions at m=2 + 100 random at m=3,4
+    # Exhaustive strict iff verification over ALL 256 functions at m=2 + 100 random at m=3,4
     apn_count_m2 = 0
     bij_apn_m2 = 0
     for code in range(256):
@@ -447,18 +544,18 @@ def check_2_apn_optimality_and_families() -> None:
     check(bij_apn_m2 == 0, f"expected 0 APN bijections at m=2, got {bij_apn_m2}")
     check(apn_count_m2 == 192, f"expected 192 APN functions at m=2, got {apn_count_m2}")
 
-    rng = random.Random(424242)
+    rng = IntPRNG(424242)
     for m in (3, 4):
         M = 1 << m
         apn_ep = 3 * M * M - 2 * M
         apn_n8 = 7 * M * M - 6 * M
         for _ in range(50):
-            f_rand = [rng.randrange(M) for _ in range(M)]
+            f_rand = [rng.getrandbits(m) for _ in range(M)]
             T_vals = [(f_rand[k] << m) | k for k in range(M)]
             ep, n8, du = exact_subset_energy_and_n8(T_vals)
             check(ep >= apn_ep and n8 >= apn_n8, f"random m={m} bound violated")
             check((ep == apn_ep) == (du == 2) and (n8 == apn_n8) == (du == 2), f"random m={m} iff violated")
-    print(f"  Exhaustive m=2 (all 256 funcs: {apn_count_m2} APN, 0 APN bijections) + 100 random m=3,4: EXACT IFF PASS")
+    print(f"  Exhaustive m=2 (all 256 funcs: {apn_count_m2} APN, 0 APN bijections) + 100 random m=3,4: EXACT PASS")
 
 
 # =============================================================================
@@ -503,24 +600,25 @@ def exact_f_stab_subset(T_vals: list[int], subspaces_by_dim: list[list[frozenset
 def check_3_stabilizer_fidelity_dichotomy() -> None:
     print("\n=== [3] Exact APN Stabilizer-Fidelity Dichotomy (Thm. 2) & Prop. 3 ===")
 
-    # 3a. Exhaustive m = 2 (n = 4): all 256 functions vs all 51 affine subspaces of F_2^4
+    # 3a. Exhaustive m = 2 (n = 4): all 256 functions vs all 307 affine subspaces of F_2^4
     subs4 = enumerate_linear_subspaces(4)
+    expected_dims4 = [1, 15, 35, 15, 1]
+    check([len(s) for s in subs4] == expected_dims4, "F_2^4 linear subspace counts mismatch")
     total_aff4 = sum(len(subs4[d]) * (1 << (4 - d)) for d in range(5))
-    check(total_aff4 == 16 + 15 * 8 + 35 * 4 + 15 * 2 + 1, f"affine subspace count mismatch: {total_aff4}")
+    check(total_aff4 == 307, f"expected 307 affine subspaces in F_2^4, got {total_aff4}")
     for code in range(256):
         f_vals = [(code >> (2 * k)) & 3 for k in range(4)]
         T_vals = [(f_vals[k] << 2) | k for k in range(4)]
         ep, _, du = exact_subset_energy_and_n8(T_vals)
         f_stab, _, _ = exact_f_stab_subset(T_vals, subs4)
-        # Proposition 3: F_stab^3 <= E_+ / M^3
         check(f_stab ** 3 <= Fraction(ep, 64), "Prop. 3 violated at m=2")
         if du == 2:
             check(f_stab == Fraction(9, 16), f"APN m=2 F_stab={f_stab} != 9/16")
         else:
-            check(f_stab >= Fraction(1, 1), f"Non-APN m=2 F_stab={f_stab} < 1 (gap violated)")
+            check(f_stab == Fraction(1, 1), f"Non-APN m=2 F_stab={f_stab} != 1")
     print(f"  Exhaustive m=2 (all 256 funcs x {total_aff4} affine subspaces of F_2^4): exact 9/16 vs 1 dichotomy PASS")
 
-    # 3b. Exhaustive m = 3 (n = 6): all 26,387 affine subspaces of F_2^6
+    # 3b. Exhaustive m = 3 (n = 6): all 26,387 affine subspaces of F_2^6 (exact expected fidelities checked!)
     subs6 = enumerate_linear_subspaces(6)
     expected_dims6 = [1, 63, 651, 1395, 651, 63, 1]
     check([len(s) for s in subs6] == expected_dims6, "F_2^6 linear subspace counts mismatch")
@@ -530,29 +628,26 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
     f_cube3 = [gf_cube(k, 3, poly3) for k in range(8)]
     f_inv3 = [gf_inv(k, 3, poly3) for k in range(8)]
     f_swap3 = list(f_cube3)
-    f_swap3[0], f_swap3[1] = f_swap3[1], f_swap3[0]  # non-APN bijection (DU=4)
-    f_p7_3 = [gf_pow(k, 7, 3, poly3) for k in range(8)]  # non-APN (DU=6)
+    f_swap3[0], f_swap3[1] = f_swap3[1], f_swap3[0]
+    f_p7_3 = [gf_pow(k, 7, 3, poly3) for k in range(8)]
 
-    for name, f_vals, exp_du, is_apn in (
-        ("k^3 (APN)", f_cube3, 2, True),
-        ("inv (APN)", f_inv3, 2, True),
-        ("swap-k^3 (non-APN bij)", f_swap3, 4, False),
-        ("k^7 (non-APN)", f_p7_3, 6, False),
+    for name, f_vals, exp_du, exp_f_stab in (
+        ("k^3 (APN)", f_cube3, 2, Fraction(9, 32)),
+        ("inv (APN)", f_inv3, 2, Fraction(9, 32)),
+        ("swap-k^3 (non-APN bij)", f_swap3, 4, Fraction(1, 2)),
+        ("k^7 (non-APN)", f_p7_3, 6, Fraction(49, 64)),
     ):
         T_vals = [(f_vals[k] << 3) | k for k in range(8)]
         ep, _, du = exact_subset_energy_and_n8(T_vals)
         check(du == exp_du, f"{name}: du={du} != {exp_du}")
         f_stab, s_b, a_b = exact_f_stab_subset(T_vals, subs6)
+        check(f_stab == exp_f_stab, f"{name}: exact F_stab={f_stab} != {exp_f_stab}")
         check(f_stab ** 3 <= Fraction(ep, 8 ** 3), f"Prop. 3 violated on {name}")
         sidon_gen = Fraction(4 * du * du, (4 * du - 1) * 8)
         check(f_stab <= sidon_gen, f"General delta-DU Sidon bound violated on {name}")
-        if is_apn:
-            check(f_stab == Fraction(9, 32), f"{name}: F_stab={f_stab} != 9/32")
-        else:
-            check(f_stab >= Fraction(1, 2), f"{name}: non-APN F_stab={f_stab} < 1/2")
         print(
             f"  m=3 (6q, {total_aff6} affine subspaces) {name:24s}: DU={du}, "
-            f"exact F_stab={f_stab} (s={s_b}, |A|={a_b})"
+            f"exact F_stab={f_stab} == {exp_f_stab} (s={s_b}, |A|={a_b}) PASS"
         )
 
     # 3c. Verify Sidon arithmetic inequality 4 s^2 <= 9 * 2^d for all 0 <= s <= 200
@@ -566,11 +661,10 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
 
 
 # =============================================================================
-# 4. All-b, Linear-Fraction, and Factor-Count Clifford Ceilings (Prop. 2, Thm. 3)
+# 4. Complete Table 2, All-b / Linear-Fraction & Factor-Count Ceilings
 # =============================================================================
 
 def min_m_apn_beats_b(b: int) -> int:
-    """Smallest m >= 2 such that exact APN 2^{-M_2} < (2/(2^b+1))^{2m/b}."""
     base = (1 << b) + 1
     m = 2
     while True:
@@ -581,8 +675,7 @@ def min_m_apn_beats_b(b: int) -> int:
         m += 1
 
 
-def min_even_m_aes_beats_b(b: int) -> int:
-    """Smallest even m >= 2 such that even AES-inversion beats Clifford b-block ceiling."""
+def min_even_m_inv_beats_b(b: int) -> int:
     base = (1 << b) + 1
     m = 2
     while True:
@@ -596,7 +689,7 @@ def min_even_m_aes_beats_b(b: int) -> int:
 
 
 def check_4_clifford_block_and_factor_ceilings() -> None:
-    print("\n=== [4] Exact All-b, Linear-Fraction & Factor-Count Clifford Ceilings (Prop. 2, Thm. 3) ===")
+    print("\n=== [4] Exact Complete Table 2, All-b & Factor-Count Clifford Ceilings (Prop. 2, Thm. 3) ===")
 
     # 4a. Strict monotonicity of density g(k) = (1/k) log2((2^k+1)/2) for 1 <= k < b <= 30
     for k in range(1, 30):
@@ -606,64 +699,65 @@ def check_4_clifford_block_and_factor_ceilings() -> None:
             check(lhs < rhs, f"g({k}) < g({b}) failed")
     print("  Exact integer block-density monotonicity g(k) < g(b) for 1 <= k < b <= 30 PASS")
 
-    # 4b. Exact integer certification of rational bounds on g(b) and 1/log2(7)
-    # 1/log2(7) = 0.3562071871... -> certify 0.35620 < 1/log2(7) < 0.35621
+    # 4b. Exact integer certification of rational bounds on 1/log2(7), log2(7), and ALL 10 Table 2 g(b) values!
     check(7 ** 35620 < (1 << 100000) < 7 ** 35621, "1/log2(7) rational bracket failed")
-    # log2(7) = 2.8073549... -> certify 2.80735 < log2(7) < 2.80736
     check(check_log2_ratio_gt(7, 1, 280735, 100000), "log2(7) LB failed")
     check(check_log2_ratio_lt(7, 1, 280736, 100000), "log2(7) UB failed")
-    # g(1) = log2(3/2) in (0.584962, 0.584963)
-    check(check_log2_ratio_gt(3, 2, 584962, 1000000), "g(1) LB failed")
-    check(check_log2_ratio_lt(3, 2, 584963, 1000000), "g(1) UB failed")
-    # g(2) = (1/2) log2(5/2) in (0.660964, 0.660965)
-    check(check_log2_ratio_gt(5, 2, 1321928, 1000000), "g(2) LB failed")
-    check(check_log2_ratio_lt(5, 2, 1321930, 1000000), "g(2) UB failed")
 
-    # 4c. Sharp thresholds n_0(b) for APN & even AES-inversion + monotonicity check
+    table2_gb = {
+        1: 5850, 2: 6610, 3: 7233, 4: 7719, 5: 8089,
+        8: 8757, 10: 9001, 20: 9500, 50: 9800, 100: 9900,
+    }
     expected_apn = {1: 8, 2: 10, 3: 12, 4: 14, 5: 16, 8: 24, 10: 30, 20: 58, 50: 142, 100: 282}
-    expected_aes = {1: 8, 2: 12, 3: 12, 4: 16, 5: 16, 8: 24, 10: 32, 20: 60, 50: 144, 100: 284}
+    expected_inv = {1: 8, 2: 12, 3: 12, 4: 16, 5: 16, 8: 24, 10: 32, 20: 60, 50: 144, 100: 284}
+
     for b in (1, 2, 3, 4, 5, 8, 10, 20, 50, 100):
+        check_rounded_4dec_gb(b, table2_gb[b])
         m0 = min_m_apn_beats_b(b)
         check(m0 >= b + 1, f"m0({b})={m0} must be >= b+1")
         check(2 * m0 == expected_apn[b], f"APN n0({b})={2*m0} != {expected_apn[b]}")
-        # Verify m0 - 1 fails and m0 succeeds, plus strict decay R_b(m+1)/R_b(m) <= 99/152 on m >= b+1
         base = (1 << b) + 1
         m_prev = m0 - 1
         check(((7 * (1 << m_prev) - 6) ** b) * (base ** (2 * m_prev)) >= (1 << ((3 * b + 2) * m_prev)), "m0 not minimal")
         for m in range(b + 1, m0 + 4):
-            # R_b(m+1) / R_b(m) = ((7*2^{m+1}-6)/(2*(7*2^m-6)))^b * (base / 2^{b+1})^2 <= 99/152
             r_num = ((7 * (1 << (m + 1)) - 6) ** b) * (base * base)
             r_den = ((2 * (7 * (1 << m) - 6)) ** b) * (1 << (2 * b + 2))
             check(152 * r_num <= 99 * r_den, f"Decay ratio > 99/152 at b={b}, m={m}")
 
-        m_aes = min_even_m_aes_beats_b(b)
-        check(2 * m_aes == expected_aes[b], f"even-AES n0({b})={2*m_aes} != {expected_aes[b]}")
-        if m_aes >= 4:
-            mp = m_aes - 2
+        m_inv = min_even_m_inv_beats_b(b)
+        check(2 * m_inv == expected_inv[b], f"even-inv n0({b})={2*m_inv} != {expected_inv[b]}")
+        if m_inv >= 4:
+            mp = m_inv - 2
             Mp = 1 << mp
             n8p = 7 * Mp * Mp + 50 * Mp - 56
-            check((n8p ** b) * (base ** (2 * mp)) >= (1 << ((4 * b + 2) * mp)), "even-AES threshold not minimal")
-        print(f"  b={b:3d}: APN beats all even n >= {2*m0:3d} (m >= {m0:3d}) | even-AES beats all 4|n >= {2*m_aes:3d}")
+            check((n8p ** b) * (base ** (2 * mp)) >= (1 << ((4 * b + 2) * mp)), "even-inv threshold not minimal")
+        print(
+            f"  b={b:3d}: g(b)~0.{table2_gb[b]:04d} | APN even n >= {2*m0:3d} (m >= {m0:3d}) | "
+            f"even-inv 4|n >= {2*m_inv:3d} [TABLE 2 PASS]"
+        )
 
-    # 4d. Universal factor-count bounds (arbitrary factor sizes!)
+    # 4c. Universal factor-count bounds (including Blocker #2 partition-sensitive m=6 regression check!)
     check((4 ** 7) > 7 * (3 ** 7), "4^7 > 7 * 3^7 failed")
-    check((4 ** 6) < 7 * (3 ** 6), "4^6 < 7 * 3^6 failed (sharpness of r <= 6)")
-    check((64 ** 3) > 7 * (33 ** 3), "64^3 > 7 * 33^3 failed (r <= 2 for blocks >= 5)")
-    check((8 ** 5) > 7 * (5 ** 5), "8^5 > 7 * 5^5 failed (r <= 4 for blocks >= 2)")
-    # Even AES-inversion sharpness for r <= 6: fails at m=6 (n=12), holds for all even m >= 8 (n >= 16)!
-    n8_aes6 = 7 * (64 ** 2) + 50 * 64 - 56
-    n8_aes8 = 7 * (256 ** 2) + 50 * 256 - 56
-    check(n8_aes6 * (3 ** 7) >= (4 ** 7) * (64 ** 2), "even-AES m=6 should not beat (4/3)^7")
-    check(n8_aes8 * (3 ** 7) < (4 ** 7) * (256 ** 2), "even-AES m=8 must beat (4/3)^7")
+    check((64 ** 3) > 7 * (33 ** 3), "64^3 > 7 * 33^3 failed (r <= 2 for b_min >= 5)")
+    check((8 ** 5) > 7 * (5 ** 5), "8^5 > 7 * 5^5 failed (r <= 4 for b_min >= 2)")
+    # Even-dimensional field inversion:
+    # - At m=8 (n=16) and all even m >= 8, the coarse bound (4/3)^7 suffices:
+    n8_inv8 = 7 * (256 ** 2) + 50 * 256 - 56
+    check(Fraction(n8_inv8, 256 ** 2) < Fraction(4, 3) ** 7, "even-inv m=8 coarse 7-factor check failed")
+    # - At m=6 (n=12), any 7-factor partition of 12 qubits has a block of size >= 2, giving (8/5)*(4/3)^6:
+    n8_inv6 = 7 * (64 ** 2) + 50 * 64 - 56
+    check(
+        Fraction(8, 5) * (Fraction(4, 3) ** 6) > Fraction(n8_inv6, 64 ** 2),
+        "Seven-factor exclusion failed for inversion at m=6",
+    )
     print(
-        f"  Universal factor-count bounds: 4^7={4**7} > 7*3^7={7*3**7} (r<=6 for ALL APN & even-AES m>=8); "
-        f"64^3={64**3} > 7*33^3={7*33**3} (r<=2 for b_j>=5) PASS"
+        f"  Universal factor-count bounds: APN r<=6 (all even n), b_min>=2 => r<=4, b_min>=5 => r<=2; "
+        f"even-inv r<=6 for ALL even m>=6 (m=6 exact: 32768/3645 > 3977/512) PASS"
     )
 
 
 # =============================================================================
-# 5. Carry-Automaton Transfer Matrices, Zero-Float Neumann Certificates,
-#    and Zero-Gap All-n Bigint Sweeps (Theorems 4 & 5)
+# 5. Carry-Automaton Transfer Matrices, Zero-Float Certificates & Table 3
 # =============================================================================
 
 def exact_energy_bruteforce(r0: int, m: int, paired: bool = True) -> int:
@@ -756,9 +850,9 @@ def build_m2_transfer_matrix(
                 if best is None or cand < best:
                     best = cand
         check(best is not None, "canon failed")
-        assert_nonnull: tuple[int, ...] = best  # type: ignore[assignment]
-        canon_cache[st] = assert_nonnull
-        return assert_nonnull
+        best_state: tuple[int, ...] = best  # type: ignore[assignment]
+        canon_cache[st] = best_state
+        return best_state
 
     b_list = sorted(rm13) if paired else list(range(256))
     init = (0,) * 8
@@ -834,12 +928,11 @@ def build_and_verify_neumann_certificate_zero_float(
     scale: int = 10 ** 6,
     max_K: int = 8000,
 ) -> tuple[Fraction, list[int], int]:
-    """Construct and certify an explicit positive integer certificate vector vi using
-    100% pure integer arithmetic (ZERO floating-point operations):
-      (1) vi[i] >= scale * end_vec[i]    for ALL i, AND
-      (2) mu_den * (A vi)[i] <= mu_num * vi[i]   for ALL i.
-    By immediate induction, e_0^T A^m end_vec <= (vi[0] / scale) * (mu_num / mu_den)^m
-    for EVERY integer m >= 0.
+    """Construct v = sum_{t=0}^T u_t with u_0 = scale * 1 and u_{t+1} = floor(q * A u_t / p)
+    (stopping at first T <= max_K with u_T = 0) and independently verify in exact integer
+    arithmetic that:
+      (1) v[i] >= scale * end_vec[i]      for ALL i, AND
+      (2) mu_den * (A v)[i] <= mu_num * v[i]   for ALL i.
     """
     n = len(rows)
     vi = [scale] * n
@@ -857,7 +950,6 @@ def build_and_verify_neumann_certificate_zero_float(
         iters = step + 1
         if mx == 0:
             break
-    # Independent exact integer verification of both induction hypotheses:
     for i in range(n):
         check(vi[i] >= scale * end_vec[i], f"Neumann base inequality failed at state {i}")
     for i, trans in enumerate(rows):
@@ -871,76 +963,91 @@ def check_5_carry_automata_and_all_n_certificates(
     rm13: set[int],
     perms_by_p01: list[list[list[tuple[int, ...]]]],
 ) -> None:
-    print("\n=== [5] Exact Carry-Automaton Transfer Matrices, Zero-Float Certificates & Zero-Gap Sweeps (Thms. 4 & 5) ===")
+    print("\n=== [5] Exact Carry-Automaton Transfer Matrices, Certificates & Complete Table 3 (Thms. 4 & 5) ===")
 
     # 5a. Unpaired r0 = 3 contrast check (Cauchy-Schwarz density floor 8^m / 4)
     st_u, r_u, e_u = build_energy_transfer_matrix(3, paired=False)
     s_u = mat_vec_power_series_exact(r_u, e_u, 10)
-    for m in range(1, 6):
+    for m in range(0, 6):
         check(s_u[m] == exact_energy_bruteforce(3, m, paired=False), f"Unpaired B_3 mismatch m={m}")
     check(4 * s_u[10] >= (8 ** 10), "Unpaired r0=3 Cauchy-Schwarz floor check failed")
     st_mu, r_mu, e_mu = build_m2_transfer_matrix(3, perms, rm13, perms_by_p01, paired=False)
     s_mu = mat_vec_power_series_exact(r_mu, e_mu, 4)
-    for m in range(1, 5):
+    for m in range(0, 5):
         check(s_mu[m] == exact_m2_num_bruteforce(3, m, paired=False), f"Unpaired C_3 mismatch m={m}")
-    print(f"  Unpaired r0=3 contrast: |B_u|={len(st_u)}, |C_u|={len(st_mu)}, BF exact & 4*E_+(10) >= 8^10 PASS")
+    print(f"  Unpaired r0=3 contrast: |B_u|={len(st_u)}, |C_u|={len(st_mu)}, BF m=0..5/4 exact & 4*E_+(10) >= 8^10 PASS")
 
-    # 5b. Paired S_4-reduced additive-energy transfer matrices B_{r0} + zero-float certificates
+    # 5b. Multiplier differential-uniformity lower bound check (Minor #15: s(r0, 1) >= 2^{m - c + 1} for m >= c)
+    for r0 in (3, 5, 7, 11, 13):
+        c_bits = r0.bit_length()
+        for m in range(c_bits, c_bits + 3):
+            sols = sum(1 for k in range(1 << m) if ((r0 * (k ^ 1)) ^ (r0 * k)) == r0)
+            check(sols >= (1 << (m - c_bits + 1)), f"DU lower bound failed r0={r0}, m={m}")
+    print("  Multiplier DU lower bound s(r0, 1) >= 2^{m-c+1} verified for r0 in {3,5,7,11,13}, m in [c, c+2]: PASS")
+
+    # 5c. Paired S_4-reduced additive-energy transfer matrices B_{r0} + exact v_0 & Table 3 checks
     print("  [Paired S_4-reduced additive-energy transfer matrices B_{r0}]:")
     b_specs = (
-        (3, 11, 57, 10, 8150),
-        (5, 42, 11, 2, 9009),
-        (7, 104, 107, 20, 9674),
-        (11, 361, 26, 5, 10358),
-        (13, 592, 103, 20, 10590),
+        # (r0, states, p, q, exp_scaled_1e5, exact_v0, tab3_K_100)
+        (3, 11, 57, 10, 8150, 420914616, 42091),
+        (5, 42, 11, 2, 9009, 244629167, 24463),
+        (7, 104, 107, 20, 9674, 328451772, 32845),
+        (11, 361, 26, 5, 10358, 284827154, 28483),
+        (13, 592, 103, 20, 10590, 642350073, 64235),
     )
-    for r0, exp_states, p, q, exp_scaled in b_specs:
+    for r0, exp_states, p, q, exp_scaled, exp_v0, tab3_k_100 in b_specs:
         stB, rB, eB = build_energy_transfer_matrix(r0, paired=True)
         check(len(stB) == exp_states, f"|B_{r0}|={len(stB)} != {exp_states}")
         seriesB = mat_vec_power_series_exact(rB, eB, 15)
-        for m in range(1, 6):
+        for m in range(0, 6):
             check(seriesB[m] == exact_energy_bruteforce(r0, m, paired=True), f"B_{r0} BF mismatch m={m}")
-        K_const, _, iters = build_and_verify_neumann_certificate_zero_float(rB, eB, p, q)
+        K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rB, eB, p, q)
+        check(vi[0] == exp_v0, f"B_{r0} v_0={vi[0]} != {exp_v0}")
+        check_rounded_2dec_fraction(K_const, tab3_k_100)
         mu = Fraction(p, q)
-        for m in range(1, 16):
+        for m in range(0, 16):
             check(Fraction(seriesB[m]) <= K_const * (mu ** m), f"B_{r0} cert bound failed at m={m}")
-        # Certify exact 5-decimal bracket: exp_scaled / 10^5 < (1 - log2(p/q)/3)/2 < (exp_scaled + 1) / 10^5
         check(check_log2_ratio_lt(p, q, 300000 - 6 * exp_scaled, 100000), f"B_{r0} xi exponent LB failed")
         check(check_log2_ratio_gt(p, q, 300000 - 6 * (exp_scaled + 1), 100000), f"B_{r0} xi exponent UB failed")
         print(
-            f"    B_{r0:2d}: states={len(stB):3d}, BF m=1..5 EXACT, mu={p}/{q}, "
-            f"K={format_fraction_dec(K_const, 4)} (iters={iters:4d}), "
+            f"    B_{r0:2d}: states={len(stB):3d}, BF m=0..5 EXACT, mu={p}/{q}, "
+            f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
             f"xi >= Omega(2^(0.{exp_scaled:05d} n)) PASS"
         )
 
-    # 5c. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + zero-float certificates + zero-gap sweeps
+    # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0 & Table 3 checks
     print("  [Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} & Zero-Gap All-n Sweeps]:")
     c_specs = (
-        (3, 12, 79, 10, 50907, None, None, None),
-        (5, 55, 36, 5, 57600, None, None, None),
-        (7, 145, 137, 20, 61194, 1, 29, 204),
-        (11, 595, 127, 20, 66662, 2, 94, 1123),
-        (13, 1128, 63, 10, 67232, 2, 75, 583),
+        # (r0, states, p, q, m2_scaled_1e5, exact_v0, tab3_K_100, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
+        (3, 12, 79, 10, 50907, 435171222, 43517, None, None, None, None, None),
+        (5, 55, 36, 5, 57600, 1532832910, 153283, None, None, None, None, None),
+        (7, 145, 137, 20, 61194, 595777796, 59578, 1, 29, 204, None, None),
+        (11, 595, 127, 20, 66662, 1063285555, 106329, 2, 94, 1123, 14, 76),
+        (13, 1128, 63, 10, 67232, 1553809249, 155381, 2, 75, 583, 15, 75),
     )
-    for r0, exp_states, p, q, m2_scaled, b_block, exp_m_ex, exp_m0_cert in c_specs:
+    for (
+        r0, exp_states, p, q, m2_scaled, exp_v0, tab3_k_100,
+        b_block, exp_m_ex, exp_m0_cert, exp_b1_ex, exp_b1_cert,
+    ) in c_specs:
         stC, rC, eC = build_m2_transfer_matrix(
             r0, perms, rm13, perms_by_p01, paired=True, cross_check_full_1344=(r0 <= 7)
         )
         check(len(stC) == exp_states, f"|C_{r0}|={len(stC)} != {exp_states}")
         series4 = mat_vec_power_series_exact(rC, eC, 4)
-        for m in range(1, 5):
+        for m in range(0, 5):
             check(series4[m] == exact_m2_num_bruteforce(r0, m, paired=True), f"C_{r0} BF mismatch m={m}")
-        K_const, _, iters = build_and_verify_neumann_certificate_zero_float(rC, eC, p, q)
+        K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rC, eC, p, q)
+        check(vi[0] == exp_v0, f"C_{r0} v_0={vi[0]} != {exp_v0}")
+        check_rounded_2dec_fraction(K_const, tab3_k_100)
         mu = Fraction(p, q)
-        # Certify exact 5-decimal bracket: m2_scaled / 10^5 < (4 - log2(p/q))/2 < (m2_scaled + 1) / 10^5
         check(check_log2_ratio_lt(p, q, 400000 - 2 * m2_scaled, 100000), f"C_{r0} M2/n density LB failed")
         check(check_log2_ratio_gt(p, q, 400000 - 2 * (m2_scaled + 1), 100000), f"C_{r0} M2/n density UB failed")
 
         c_bits = r0.bit_length()
         if b_block is None:
             print(
-                f"    C_{r0:2d}: states={len(stC):4d}, BF m=1..4 EXACT, mu={p}/{q}, "
-                f"K={format_fraction_dec(K_const, 4)} (iters={iters:4d}), "
+                f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT, mu={p}/{q}, "
+                f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
                 f"M_2/n >= 0.{m2_scaled:05d} - O(1/n) PASS"
             )
             continue
@@ -948,7 +1055,6 @@ def check_5_carry_automata_and_all_n_certificates(
         thresh = Fraction(64, 9) if b_block == 1 else Fraction(32, 5)
         check(mu < thresh, f"C_{r0} mu={mu} not < thresh={thresh}")
         base = (1 << b_block) + 1
-        # Find exact smallest m0_cert where (K * mu^m)^b * (2^b + 1)^{2m + c} < 2^{(4b + 2)m + c}
         m0_cert = 1
         while True:
             lhs_f = ((K_const * (mu ** m0_cert)) ** b_block) * (base ** (2 * m0_cert + c_bits))
@@ -958,7 +1064,6 @@ def check_5_carry_automata_and_all_n_certificates(
             m0_cert += 1
         check(m0_cert == exp_m0_cert, f"C_{r0} m0_cert={m0_cert} != {exp_m0_cert}")
 
-        # Exact bigint sweep for EVERY m in 1..m0_cert
         series = mat_vec_power_series_exact(rC, eC, m0_cert)
         beating_ms: list[int] = []
         for m in range(1, m0_cert + 1):
@@ -972,44 +1077,44 @@ def check_5_carry_automata_and_all_n_certificates(
         check(m_ex == exp_m_ex, f"C_{r0} m_exact={m_ex} != {exp_m_ex}")
         check(beating_ms == list(range(m_ex, m0_cert + 1)), f"GAP detected in C_{r0} sweep!")
 
-        # Also check b=1 crossing (with exact tail certification) from the same exact sweep when b_block == 2:
         b1_note = ""
         if b_block == 2:
-            check(K_const * (mu ** m0_cert) * (3 ** (2 * m0_cert + c_bits)) < (1 << (6 * m0_cert + c_bits)), "b=1 tail check failed")
-            b1_ms = [m for m in range(1, m0_cert + 1) if series[m] * (3 ** (2 * m + c_bits)) < (1 << (6 * m + c_bits))]
-            check(b1_ms == list(range(b1_ms[0], m0_cert + 1)), f"GAP in b=1 sweep for r0={r0}")
-            exp_b1_m = 14 if r0 == 11 else 15
-            check(b1_ms[0] == exp_b1_m, f"C_{r0} b=1 m_exact={b1_ms[0]} != {exp_b1_m}")
-            b1_note = f" [also zero-gap b=1 for ALL m>={b1_ms[0]} (n>={2*b1_ms[0]+c_bits})]"
+            m0_b1 = 1
+            while not (K_const * (mu ** m0_b1) * (3 ** (2 * m0_b1 + c_bits)) < (1 << (6 * m0_b1 + c_bits))):
+                m0_b1 += 1
+            check(m0_b1 == exp_b1_cert, f"C_{r0} b=1 m0_cert={m0_b1} != {exp_b1_cert}")
+            b1_ms = [m for m in range(1, m0_b1 + 1) if series[m] * (3 ** (2 * m + c_bits)) < (1 << (6 * m + c_bits))]
+            check(b1_ms[0] == exp_b1_ex and b1_ms == list(range(exp_b1_ex, m0_b1 + 1)), f"GAP in b=1 sweep for r0={r0}")
+            b1_note = f" [also zero-gap b=1: m>={exp_b1_ex} (n>={2*exp_b1_ex+c_bits}; cert >={m0_b1})]"
 
         print(
-            f"    C_{r0:2d}: states={len(stC):4d}, BF m=1..4 EXACT, mu={p}/{q} < {thresh}, "
-            f"K={format_fraction_dec(K_const, 4)} (iters={iters:4d}), "
+            f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT, mu={p}/{q} < {thresh}, "
+            f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
             f"ZERO-GAP b<={b_block} for ALL m>={m_ex} (n>={2*m_ex+c_bits}; sweep {m_ex}..{m0_cert}, "
             f"cert >={m0_cert}){b1_note} PASS"
         )
 
-    # 5d. Exact maximal middle-cut Schmidt rank verification on |Gamma_{r0, m}>
+    # 5e. Exact injective output/input register-cut Schmidt decomposition SR = 2^m on |Gamma_{r0, m}>
     for r0 in (3, 5, 7, 11, 13):
         c_bits = r0.bit_length()
         for m in range(1, 9):
             hi_vals = [r0 * k for k in range(1 << m)]
             check(len(set(hi_vals)) == (1 << m), f"injectivity failed r0={r0}, m={m}")
             check(max(hi_vals) < (1 << (m + c_bits)), f"bit-width overflow r0={r0}, m={m}")
-    print("  Exact injective middle-cut Schmidt decomposition SR = 2^m (r0 in {3,5,7,11,13}, m=1..8): PASS")
+    print("  Exact injective (m+c)|m output/input register-cut Schmidt pairs SR = 2^m (r0 in {3,5,7,11,13}, m=1..8): PASS")
 
 
 def main() -> None:
     t0_ns = time.perf_counter_ns()
-    check_0_static_zero_float_audit()
+    check_0_static_ast_safeguard()
     perms, rm13, perms_by_p01 = build_agl32_and_rm13()
-    check_1_pauli_and_gowers_u3(rm13)
-    check_2_apn_optimality_and_families()
+    check_1_pauli_gowers_and_ccz_clifford(rm13)
+    check_2_apn_optimality_and_table1()
     check_3_stabilizer_fidelity_dichotomy()
     check_4_clifford_block_and_factor_ceilings()
     check_5_carry_automata_and_all_n_certificates(perms, rm13, perms_by_p01)
     dt_ms = (time.perf_counter_ns() - t0_ns) // 1_000_000
-    print(f"\nALL P032/S044 ZERO-FLOAT EXACT VERIFICATION CHECKS PASSED ({dt_ms} ms).")
+    print(f"\nALL P032/S044 EXACT VERIFICATION CHECKS PASSED ({dt_ms} ms).")
 
 
 if __name__ == "__main__":

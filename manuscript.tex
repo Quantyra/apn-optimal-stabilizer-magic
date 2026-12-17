@@ -5,7 +5,7 @@
 \emergencystretch=1.5em
 \usepackage[hidelinks]{hyperref}
 \hypersetup{
-  pdftitle={Exact APN-Optimality of Stabilizer Renyi-2 Magic on Boolean Graph States and Zero-Gap All-n Carry-Automaton Block-Product Impossibility},
+  pdftitle={Stabilizer-Fidelity Dichotomy, Strengthened Difference-Energy Bounds, and Zero-Gap Carry-Automaton Magic Certificates for Boolean Graph States},
   pdfauthor={Daniel Fredriksen}
 }
 \newtheorem{theorem}{Theorem}
@@ -33,7 +33,7 @@
 \newcommand{\Fstab}{F_{\mathrm{stab}}}
 \newcommand{\E}{\mathbb{E}}
 
-\title{\vspace{-0.32in}Exact APN-Optimality of Stabilizer R\'enyi-$2$ Magic on Boolean\\Graph States and Zero-Gap All-$n$ Carry-Automaton\\Block-Product Impossibility}
+\title{\vspace{-0.32in}Stabilizer-Fidelity Dichotomy, Strengthened Difference-Energy\\Bounds, and Zero-Gap Carry-Automaton Magic Certificates\\for Boolean Graph States}
 \author{Daniel Fredriksen\\{\small Quantyra Inc.}\\
 {\small\href{https://orcid.org/0009-0002-9123-7435}{ORCID 0009-0002-9123-7435}}}
 \date{December 17, 2026}
@@ -43,65 +43,67 @@
 \vspace{-0.45\baselineskip}
 
 \begin{abstract}
-We establish exact cryptographic characterizations of stabilizer R\'enyi-$2$ entropy $M_2$ and stabilizer fidelity $\Fstab$ on reversible Boolean computational-graph states, together with zero-gap all-$n$ carry-automaton integer proofs ruling out global Clifford block-product factorizations on periodic multiplication-graph states. First, for every nonempty subset $T\subseteq\F_2^n$ with subset state $\ket{T}:=|T|^{-1/2}\sum_{x\in T}\ket{x}$, exact Walsh--Hadamard parsing yields $2^{-M_2(\ket{T})}=|T|^{-4}N_8(T)=2^{4n}|T|^{-4}\|1_T\|_{U^3(\F_2^n)}^8$, where $N_8(T)=\sum_{a\in\F_2^n}\Eplus(T\cap(T\oplus a))$ counts $8$-tuples in $T^8$ whose every bit plane lies in the first-order Reed--Muller code $\RM(1,3)$ (Proposition~\ref{prop:gowers-u3}), while any global Clifford image $C(\bigotimes_{j=1}^r\ket{\phi_j})$ of blocks of size at most $b$ satisfies $M_2\le\frac{n}{b}\log_2((2^b+1)/2)$ without any divisibility hypothesis $b\mid n$ and $2^{-M_2}\ge (4/3)^r 2^{-n}$ regardless of block sizes (Proposition~\ref{prop:block-ceiling}), and every subset state obeys $\Fstab(\ket{T})\le\Eplus(T)^{1/3}/|T|$ over all complex stabilizer states (Proposition~\ref{prop:energy-extent}). Second, for every $m\ge 1$ ($M=2^m$, $n=2m$) and every function $f\colon\F_2^m\to\F_2^m$ (bijective or not), the reversible graph state $\ket{\Gamma_f}:=2^{-m/2}\sum_{k\in\F_2^m}\ket{f(k),k}$ obeys $\Eplus(T_f)\ge 3M^2-2M$, $N_8(T_f)\ge 7M^2-6M$, and $M_2(\ket{\Gamma_f})\le 2m-\log_2(7-6\cdot 2^{-m})$, with equality in all three bounds if and only if $f$ is Almost Perfect Nonlinear (APN, differential uniformity $\delta(f)=2$; Theorem~\ref{thm:apn-opt}). Third, for every $m\ge 2$, Sidon-set counting yields a sharp stabilizer-fidelity dichotomy: $\Fstab(\ket{\Gamma_f})=\frac{9}{4}\cdot 2^{-m}$ if $f$ is APN, whereas $\Fstab(\ket{\Gamma_f})\ge 4\cdot 2^{-m}$ (a universal factor-$16/9$ spectral gap) whenever $f$ is not APN, pinning the stabilizer extent of every APN graph state to $\frac{4}{9}\cdot 2^{n/2}\le\xi(\ket{\Gamma_f})\le 2^{n/2}$ (exact at $m=2$ for $k^3$, where $\xi=16/9$; Theorem~\ref{thm:fid-dichotomy}). Evaluating Gold power maps $k^{2^i+1}$ ($\gcd(i,m)=1$, APN for all $m\ge 2$) and AES inversion $k^{2^m-2}$ (APN for odd $m$, exact $\F_4$-coset formulas $\Eplus=3M^2+6M-8$ and $N_8=7M^2+50M-56$ for all even $m\ge 2$) yields unique zero-gap thresholds $n_0(b)$ beating every fixed-$b$ and linear-fraction ($b\le cn$, $c<1/\log_2 7\approx 0.3562$) Clifford block-product ceiling, and forbids any global Clifford factorization into $r\ge 7$ non-empty factors of arbitrary sizes (or $r\ge 3$ factors of size $\ge 5$; Theorem~\ref{thm:families-ceilings}). Fourth, for periodic multiplication-graph states $\ket{\Gamma_{r_0,m}}=2^{-m/2}\sum_{k=0}^{2^m-1}\ket{r_0 k}\ket{k}$ ($n=2m+\lceil\log_2 r_0\rceil$, where $\delta=\Omega(2^m)$ defeats finite-field bounds), exact $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices (Theorem~\ref{thm:carry-automata}) paired with $100\%$ zero-float integer Neumann-series certificates and exact bigint sweeps simultaneously prove maximal middle-cut Schmidt rank $2^m$, exponential stabilizer extent ($\xi\ge\Omega(2^{0.10590n})$ for $r_0=13$), and zero-gap all-$n$ global Clifford block-product impossibility for $b=1$ ($r_0=7$, every $m\ge 29$, $n\ge 61$) and $b\le 2$ ($r_0=11$, every $m\ge 94$, $n\ge 192$; $r_0=13$, every $m\ge 75$, $n\ge 154$; Theorem~\ref{thm:carry-certs}). Because all of these states arise from elementary classical reversible circuits, they sharpen the \emph{state-complexity meta-barrier}: static intermediate-state entanglement, extent, and magic lower bounds alone cannot separate $\mathrm{BPP}$ from $\mathrm{BQP}$. All computational checks are verified in $100\%$ zero-float pure-Python integer/rational arithmetic (\texttt{verify.py}). This is an informal AI-assisted mathematical preprint with executable checks, not Lean formalization or human peer review; ordinary $\mathrm{BPP}$ versus $\mathrm{BQP}$ remains strictly open.
+We establish a sharp cryptographic dichotomy for stabilizer fidelity $\Fstab$, strengthened per-difference additive-energy bounds for stabilizer R\'enyi-$2$ entropy $M_2$, partition-agnostic Clifford block-product and factor-count exclusions, and zero-gap all-$n$ carry-automaton integer certificates on computational subset states. Building on the quantum Gowers-$U^3$ fourth-moment identity of Arunachalam and Dutt~\cite{ad24} and the subset-state intersection-energy and Sidon extremality framework of Liu and Xu~\cite{lx26}, we record the equivalent Reed--Muller $\RM(1,3)$ bit-plane characterization of $N_8(T)=M^4 2^{-M_2(\ket{T})}$ and its $O(\Eplus(T))$ word-RAM evaluation cost (Proposition~\ref{prop:gowers-u3}), prove via strict convexity that any global Clifford image $C(\bigotimes_{j=1}^r\ket{\phi_j})$ of blocks of size $\le b$ obeys $M_2\le\frac{n}{b}\log_2((2^b+1)/2)$ with no divisibility hypothesis $b\mid n$ alongside the universal factor-count lower bound $2^{-M_2}\ge(4/3)^r 2^{-n}$ (Proposition~\ref{prop:block-ceiling}), and prove $\Fstab(\ket{T})\le\Eplus(T)^{1/3}/|T|$ over all complex stabilizer states (Proposition~\ref{prop:energy-extent}). For every $m\ge 1$ ($M=2^m$, $n=2m$) and every function $f\colon\F_2^m\to\F_2^m$, we prove the strengthened per-difference energy inequality $\Eplus(T_{f,a})\ge 6s(a)^2-8s(a)$ (exact $64$ at $s(a)=4$), independently recovering as a corollary of~\cite{lx26} and Carlet's Sidon--APN equivalence~\cite{carlet21} that $M_2(\ket{\Gamma_f})\le 2m-\log_2(7-6\cdot 2^{-m})$ with equality iff $f$ is Almost Perfect Nonlinear (APN, $\delta(f)=2$; Theorem~\ref{thm:apn-opt}). Our primary new structural result for graph states is a sharp stabilizer-fidelity dichotomy for all $m\ge 2$: generalized Sidon counting yields $\Fstab(\ket{\Gamma_f})=\frac{9}{4}\cdot 2^{-m}$ if $f$ is APN, versus $\Fstab(\ket{\Gamma_f})\ge 4\cdot 2^{-m}$ (a universal factor-$16/9$ spectral gap) whenever $f$ is not APN, pinning $\frac{4}{9}\cdot 2^{n/2}\le\xi(\ket{\Gamma_f})\le 2^{n/2}$ for every APN map (exact at $m=2$ for $k^3$, where $(I\otimes HX\otimes X\otimes X)\ket{\Gamma_{k^3,2}}=\ket{0}\otimes\ket{\mathrm{CCZ}}$ has $\xi=16/9$; Theorem~\ref{thm:fid-dichotomy}). Evaluating Gold power maps $k^{2^i+1}$ ($\gcd(i,m)=1$) and finite-field inversion $f_{\mathrm{inv}}$ (exact $\F_4$-coset formulas $\Eplus=3M^2+6M-8$ and $N_8=7M^2+50M-56$ for all even $m\ge 2$, including the Rijndael AES field-inversion component at $m=8$) yields unique zero-gap thresholds $n_0(b)$ beating every fixed-$b$ and uniform linear-fraction ($1\le b\le cn$, $c<1/\log_2 7$) Clifford block ceiling, and excludes $r\ge 7$ Clifford tensor factors of arbitrary sizes for all APN graph states and all even-dimensional inversion states with $m\ge 6$ (Theorem~\ref{thm:families-ceilings}). Finally, for periodic multiplication-graph states $\ket{\Gamma_{r_0,m}}=2^{-m/2}\sum_{k=0}^{2^m-1}\ket{r_0 k}_{m+c}\ket{k}_m$ ($n=2m+c$, $c=\lceil\log_2 r_0\rceil$, where $\delta\ge 2^{m-c+1}$ defeats Sidon bounds), exact $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices (Theorem~\ref{thm:carry-automata}) paired with exact integer Neumann-series certificates and bigint sweeps simultaneously certify maximal Schmidt rank $2^m$ across the $(m+c)\mid m$ output/input register cut, exponential stabilizer extent ($\xi\ge\Omega(2^{0.10590n})$ at $r_0=13$), and zero-gap all-$n$ Clifford block impossibility for $b=1$ ($r_0=7, m\ge 29$; $r_0=11, m\ge 14$; $r_0=13, m\ge 15$) and $b\le 2$ ($r_0=11, m\ge 94$; $r_0=13, m\ge 75$; Theorem~\ref{thm:carry-certs}). Because our explicit Gold, inversion, and fixed-multiplier families admit uniform polynomial-size reversible circuits and efficient classical computational-basis sampling, these resource lower bounds alone do not imply classical sampling hardness. All verification predicates, sampling, and table checks run in exact integer/rational arithmetic (\texttt{verify.py}). This is an informal AI-assisted mathematical preprint with executable checks, not Lean formalization or human peer review; ordinary $\mathrm{BPP}$ versus $\mathrm{BQP}$ remains strictly open.
 \end{abstract}
 
 \section{Introduction and Overview}
 
-Quantifying the non-Clifford resources (``magic'') of $n$-qubit pure quantum states is central to classical simulation algorithms, stabilizer testing, and pseudorandom quantum state lower bounds. Three complementary state-complexity invariants play a prominent role: the bipartite Schmidt rank $\SR(\ket{\psi})$ governing matrix-product-state (MPS) representations, the stabilizer fidelity $\Fstab(\ket{\psi}):=\max_{\ket{\phi}\in\Stab_n}|\braket{\phi}{\psi}|^2$ and convex stabilizer extent $\xi(\ket{\psi})$ of Bravyi, Browne, Calpin, Campbell, Gosset, and Howard~\cite{bbccgh19} (further analyzed for multi-controlled and overlapping-$\mathrm{CCZ}$ families in~\cite{fredriksen26}), and the stabilizer R\'enyi-$2$ entropy $M_2(\ket{\psi})$ introduced by Leone, Oliviero, and Hamma~\cite{loh22} (and studied in connection with Clifford Schur--Weyl duality, Bell difference sampling, MPS algorithms, and pseudorandomness in~\cite{gnw21,hp23,gikl23,gikl24}).
+Quantifying the non-Clifford resources (``magic'') of $n$-qubit pure quantum states is central to classical simulation algorithms, stabilizer property testing, and pseudorandom quantum state lower bounds. Three complementary state-complexity invariants play a prominent role: bipartite Schmidt rank $\SR(\ket{\psi})$ governing matrix-product-state (MPS) representations across a chosen qubit ordering and cut, stabilizer fidelity $\Fstab(\ket{\psi}):=\max_{\ket{\phi}\in\Stab_n}|\braket{\phi}{\psi}|^2$ and convex stabilizer extent $\xi(\ket{\psi})$ of Bravyi, Browne, Calpin, Campbell, Gosset, and Howard~\cite{bbccgh19} (further analyzed for multi-controlled and overlapping-$\mathrm{CCZ}$ families in~\cite{fredriksen26}), and the stabilizer R\'enyi-$2$ entropy $M_2(\ket{\psi})$ introduced by Leone, Oliviero, and Hamma~\cite{loh22} (and studied in connection with Clifford Schur--Weyl duality~\cite{gnw21}, MPS stabilizer-entropy algorithms~\cite{hp23mps}, nonstabilizerness monotones~\cite{hp23}, pseudorandomness and Bell difference sampling~\cite{gikl23,gikl24}, quantum Gowers-$U^3$ tolerant testing~\cite{ad24}, and difference structures of codeword-stabilized codes~\cite{lx26}).
 
-For a pure $n$-qubit state $\ket{\psi}\in(\C^2)^{\otimes n}$, let $\Pauli_n:=\{I,X,Y,Z\}^{\otimes n}$ denote the $4^n$ unsigned $n$-qubit Pauli operators (equivalently $P_{a,b}:=i^{a\cdot b}X^a Z^b$ for $(a,b)\in\F_2^n\times\F_2^n$, which are Hermitian with $P_{a,b}^2=I$). Since $\sum_{P\in\Pauli_n}\bra{\psi}P\ket{\psi}^2=2^n$, the weights $\Xi_P(\ket{\psi}):=2^{-n}\bra{\psi}P\ket{\psi}^2$ form a probability distribution on $\Pauli_n$, and the stabilizer R\'enyi-$2$ entropy~\cite{loh22} is
+For a pure $n$-qubit state $\ket{\psi}\in(\C^2)^{\otimes n}$, let $\Pauli_n:=\{I,X,Y,Z\}^{\otimes n}$ denote the $4^n$ unsigned $n$-qubit Pauli operators. Parameterizing $(a,b)\in\{0,1\}^n\times\{0,1\}^n\cong\F_2^n\times\F_2^n$ via the integer overlap count $w(a,b):=\sum_{j=1}^n a_j b_j\in\Z_{\ge 0}$ (whereas $a\cdot b:=\sum_{j=1}^n a_j b_j\bmod 2$ denotes the binary inner product in character exponents), every operator in $\Pauli_n$ is uniquely represented as $P_{a,b}:=i^{w(a,b)}X^a Z^b$, which is Hermitian with $P_{a,b}^2=I$. Since $\sum_{P\in\Pauli_n}\bra{\psi}P\ket{\psi}^2=2^n$, the weights $\Xi_P(\ket{\psi}):=2^{-n}\bra{\psi}P\ket{\psi}^2$ form a probability distribution on $\Pauli_n$, and the stabilizer R\'enyi-$2$ entropy~\cite{loh22} is
 \begin{equation}\label{eq:m2-def}
 M_2(\ket{\psi}) := -\log_2\!\left(\sum_{P\in\Pauli_n}\Xi_P(\ket{\psi})^2\right) - n
 = -\log_2\!\left(2^{-n}\sum_{P\in\Pauli_n}\bra{\psi}P\ket{\psi}^4\right).
 \end{equation}
-Thus $M_2(\ket{\psi})\ge 0$, with $M_2(\ket{\psi})=0$ if and only if $\ket{\psi}\in\Stab_n$~\cite{gnw21,loh22}; moreover $M_2$ is invariant under the $n$-qubit Clifford group $\Clif_n$ and strictly additive under tensor products.
+Thus $M_2(\ket{\psi})\ge 0$, with $M_2(\ket{\psi})=0$ iff $\ket{\psi}\in\Stab_n$~\cite{gnw21,loh22}; moreover $M_2$ is invariant under the $n$-qubit Clifford group $\Clif_n$ and strictly additive under tensor products.
 
-In this paper, we determine the exact stabilizer R\'enyi-$2$ magic, exact stabilizer fidelity, and sharp Clifford block-product impossibility thresholds for two structured families of computational subset states $\ket{T}:=|T|^{-1/2}\sum_{x\in T}\ket{x}$ ($T\subseteq\F_2^n$):
+In this paper, we analyze stabilizer fidelity, stabilizer extent, stabilizer R\'enyi-$2$ magic, and global Clifford block-product and factor-count exclusions for two structured classes of computational subset states $\ket{T}:=|T|^{-1/2}\sum_{x\in T}\ket{x}$ ($T\subseteq\F_2^n$):
 \begin{enumerate}\setlength{\itemsep}{2pt}
-\item \textbf{Reversible Boolean graph states} $\ket{\Gamma_f}:=2^{-m/2}\sum_{k\in\F_2^m}\ket{f(k),k}$ on $n=2m$ qubits for arbitrary maps $f\colon\F_2^m\to\F_2^m$. We prove that maximizing $M_2(\ket{\Gamma_f})$ (Theorem~\ref{thm:apn-opt}) and minimizing $\Fstab(\ket{\Gamma_f})$ (Theorem~\ref{thm:fid-dichotomy}) are \emph{both} exact necessary and sufficient characterizations of \emph{Almost Perfect Nonlinear (APN)} functions from symmetric-key cryptography~\cite{gold68,nyberg93,carlet21}. Every APN graph state attains $M_2(\ket{\Gamma_f})=n-\log_2(7-6\cdot 2^{-n/2})$ and exact $\Fstab(\ket{\Gamma_f})=\frac{9}{4}\cdot 2^{-n/2}$ (separated by a universal factor-$16/9$ gap from every non-APN function), pinning $\frac{4}{9}\cdot 2^{n/2}\le\xi(\ket{\Gamma_f})\le 2^{n/2}$ and unconditionally ruling out global Clifford block-product factorizations for all block sizes up to $b\le c n$ ($c<1/\log_2 7\approx 0.3562$) as well as every global Clifford factorization into $r\ge 7$ non-empty factors of \emph{arbitrary} sizes (Theorem~\ref{thm:families-ceilings}). Exact closed forms cover Gold power maps $k^{2^i+1}$ ($\gcd(i,m)=1$) and both odd- and even-dimensional AES inversion $k^{2^m-2}$ (including the literal $16$-qubit AES-$8$-bit S-box graph state).
-\item \textbf{Periodic multiplication-graph states} $\ket{\Gamma_{r_0,m}}:=2^{-m/2}\sum_{k=0}^{2^m-1}\ket{r_0 k}_{m+c}\ket{k}_m$, equivalently $2^{-m/2}\sum_{k=0}^{2^m-1}\ket{(r_0 2^m+1)k}_n$, on $n=2m+c$ qubits ($r_0\ge 3$ odd, $c:=\lceil\log_2 r_0\rceil$), prepared by a single $O(m)$-gate ripple-carry constant multiplier. Because binary carries mix $\Z$-addition with $\F_2$-XOR, these states have differential uniformity $\Omega(2^m)$, so finite-field Sidon bounds fail. Instead, we construct exact $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices $B_{r_0}$ and $C_{r_0}$ (Theorem~\ref{thm:carry-automata}) and certify upper bounds on their growth via $100\%$ zero-float integer Neumann-series certificates combined with exact bigint finite sweeps, yielding zero-gap all-$n$ proofs of maximal middle-cut Schmidt rank $2^m$, exponential stabilizer extent, and global Clifford $b\le 2$ block-product impossibility for every $m\ge 75$ ($n\ge 154$ to $\infty$ at $r_0=13$; Theorem~\ref{thm:carry-certs}).
+\item \textbf{Reversible Boolean graph states} $\ket{\Gamma_f}:=2^{-m/2}\sum_{k\in\F_2^m}\ket{f(k),k}$ on $n=2m$ qubits for arbitrary maps $f\colon\F_2^m\to\F_2^m$. Recently, Liu and Xu~\cite{lx26} proved for arbitrary cardinality-$2^m$ subsets $T$ that $M_2(\ket{T})\le 2m-\log_2(7-6\cdot 2^{-m})$ with equality iff $T$ is a Sidon set, and noted the finite-field cube graph; combined with the classical equivalence between Sidon graphs and Almost Perfect Nonlinear (APN) maps~\cite{gold68,nyberg93,carlet21}, this characterizes $M_2$-maximizing Boolean graph states. Here we strengthen the per-difference intersection energy bound to $\Eplus(T_{f,a})\ge 6s(a)^2-8s(a)$ (Theorem~\ref{thm:apn-opt}(1), exact $64$ at $s(a)=4$), and prove a sharp new \emph{stabilizer-fidelity dichotomy} for all $m\ge 2$ (Theorem~\ref{thm:fid-dichotomy}): $\Fstab(\ket{\Gamma_f})=\frac{9}{4}\cdot 2^{-m}$ if $f$ is APN, versus $\Fstab(\ket{\Gamma_f})\ge 4\cdot 2^{-m}$ (a universal factor-$16/9$ gap) if $f$ is not APN, pinning $\frac{4}{9}\cdot 2^{n/2}\le\xi(\ket{\Gamma_f})\le 2^{n/2}$. Evaluating Gold power maps $k^{2^i+1}$ ($\gcd(i,m)=1$) and finite-field inversion $f_{\mathrm{inv}}$ (including exact $\F_4$-coset formulas for all even $m\ge 2$ and the Rijndael AES field-inversion component at $m=8$) yields unique zero-gap thresholds beating every fixed-$b$ and uniform linear-fraction ($1\le b\le cn$, $c<1/\log_2 7$) Clifford block ceiling and excluding $r\ge 7$ Clifford tensor factors of arbitrary sizes for all APN graph states and all even-dimensional inversion states with $m\ge 6$ (Theorem~\ref{thm:families-ceilings}).
+\item \textbf{Periodic multiplication-graph states} $\ket{\Gamma_{r_0,m}}:=2^{-m/2}\sum_{k=0}^{2^m-1}\ket{r_0 k}_{m+c}\ket{k}_m$, equivalently $2^{-m/2}\sum_{k=0}^{2^m-1}\ket{(r_0 2^m+1)k}_n$, on $n=2m+c$ qubits ($r_0\ge 3$ odd, $c:=\lceil\log_2 r_0\rceil$), prepared by a single $O(m)$-gate ripple-carry constant multiplier. Because binary carries mix $\Z$-addition with $\F_2$-XOR, these states have differential uniformity $\delta\ge 2^{m-c+1}$ for $m\ge c$, defeating finite-field Sidon bounds. Instead, we construct exact $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices $B_{r_0}$ and $C_{r_0}$ (Theorem~\ref{thm:carry-automata}) and certify their growth via exact integer Neumann-series certificates and bigint finite sweeps, yielding zero-gap all-$n$ proofs of maximal Schmidt rank $2^m$ across the $(m+c)\mid m$ output/input register cut, exponential stabilizer extent, and global Clifford $b\le 2$ block-product impossibility for every $m\ge 75$ ($n\ge 154$ to $\infty$ at $r_0=13$; Theorem~\ref{thm:carry-certs}).
 \end{enumerate}
 
-Finally, Section~\ref{sec:meta-barrier} explains why these sharp state-complexity theorems sharpen the \emph{state-complexity meta-barrier}: because every state above is prepared by a polynomial-size classical reversible circuit acting on $\ket{0\dots 0}\ket{+\dots +}$, even simultaneously attaining maximal bipartite entanglement, exponential stabilizer extent, and APN-optimal magic $M_2=n-\log_2 7$ cannot by itself yield a separation between ordinary $\mathrm{BPP}$ and $\mathrm{BQP}$.
+Section~\ref{sec:meta-barrier} notes the resulting complexity-theoretic moral: because our explicit Gold, finite-field inversion, and fixed-multiplier families admit uniform polynomial-size classical reversible circuits and efficient classical computational-basis sampling, large register-cut Schmidt rank, exponential stabilizer extent, and large $M_2$ alone do not imply classical sampling hardness.
 
 \section{Subset-State Magic, Clifford Block Ceilings, and Additive Energy}
 
-For any nonempty finite subset $S\subseteq\F_2^n$, define its $\F_2$-additive energy and difference multiplicities by
+For \emph{any} finite subset $S\subseteq\F_2^n$ (including $S=\emptyset$, for which $\Eplus(\emptyset):=0$), define its $\F_2$-additive energy and difference multiplicities by
 \begin{equation}\label{eq:energy-def}
 \Eplus(S) := \big|\{(x_1,x_2,x_3,x_4)\in S^4 : x_1\oplus x_2\oplus x_3\oplus x_4 = 0\}\big| = \sum_{d\in\F_2^n} r_S(d)^2,
 \end{equation}
-where $r_S(d):=|S\cap(S\oplus d)|=|\{(x,y)\in S^2: x\oplus y=d\}|$. For a nonempty subset $T\subseteq\F_2^n$ of cardinality $M:=|T|$, let $\ket{T}:=M^{-1/2}\sum_{x\in T}\ket{x}$ denote the uniform computational-basis subset state, and for each $a\in\F_2^n$ set $T_a:=T\cap(T\oplus a)$. Recall that the Gowers $U^3$-norm of $g\colon\F_2^n\to\R$ is defined by
+where $r_S(d):=|S\cap(S\oplus d)|=|\{(x,y)\in S^2: x\oplus y=d\}|$. For a nonempty subset $T\subseteq\F_2^n$ of cardinality $M:=|T|$, let $\ket{T}:=M^{-1/2}\sum_{x\in T}\ket{x}$ denote the uniform computational-basis subset state, and for each $a\in\F_2^n$ set $T_a:=T\cap(T\oplus a)$. Recall that the Gowers $U^3$-norm of $g\colon\F_2^n\to\R$ is
 \[
 \|g\|_{U^3(\F_2^n)}^8 := \E_{x,h_1,h_2,h_3\in\F_2^n}\prod_{\omega\in\{0,1\}^3} g(x\oplus \omega_1 h_1\oplus \omega_2 h_2\oplus \omega_3 h_3),
 \]
 and the first-order Reed--Muller code $\RM(1,3)\subset\F_2^8$ consists of the $16$ evaluation vectors $(\ell(\omega))_{\omega\in\F_2^3}$ of affine linear functions $\ell(\omega)=c_0\oplus c_1\omega_1\oplus c_2\omega_2\oplus c_3\omega_3$ on $\F_2^3$.
 
-\begin{proposition}[Exact Gowers-$U^3$ and $\RM(1,3)$ identity for subset states]\label{prop:gowers-u3}
+The quantum-state Gowers-$U^3$ fourth-moment identity is established in general by Arunachalam and Dutt~\cite[Lemma~3.3]{ad24}, and the specialized subset-state intersection-energy formula $N_8(T)=\sum_a \Eplus(T\cap(T\oplus a))$ is established by Liu and Xu~\cite[eqs.~(10), (40)]{lx26}. We include a self-contained proof together with the $\RM(1,3)$ bit-plane characterization (needed for our carry automata in Section~\ref{sec:carry}) and an explicit operation-count analysis.
+
+\begin{proposition}[Gowers-$U^3$, intersection-energy, and $\RM(1,3)$ identity~\cite{ad24,lx26}]\label{prop:gowers-u3}
 For every nonempty subset $T\subseteq\F_2^n$ of size $M=|T|$,
 \begin{equation}\label{eq:m2-n8}
 2^{-M_2(\ket{T})} = \frac{N_8(T)}{M^4} = \frac{2^{4n}}{M^4}\|1_T\|_{U^3(\F_2^n)}^8,
 \qquad
 N_8(T) := \sum_{a\in\F_2^n} \Eplus\big(T\cap(T\oplus a)\big).
 \end{equation}
-Equivalently, $N_8(T)$ equals the number of $8$-tuples $(x_\omega)_{\omega\in\{0,1\}^3}\in T^8$ whose every bit plane $((x_\omega)_j)_{\omega\in\{0,1\}^3}$ ($0\le j<n$) lies in $\RM(1,3)$. Computing $(\Eplus(T),N_8(T))$ via~\eqref{eq:m2-n8} takes $O(\Eplus(T))$ elementary operations (at most $O(M^3)$, and $O(\delta M^2)$ whenever $\max_{a\neq 0}|T_a|\le\delta$), compared with $4^n$ Pauli expectations in~\eqref{eq:m2-def}.
+Equivalently, $N_8(T)$ equals the number of $8$-tuples $(x_\omega)_{\omega\in\{0,1\}^3}\in T^8$ whose every bit plane $((x_\omega)_j)_{\omega\in\{0,1\}^3}$ ($0\le j<n$) lies in $\RM(1,3)$. Under the unit-cost $n$-bit word-RAM model with expected $O(1)$ hash-table access, computing $(\Eplus(T),N_8(T))$ via~\eqref{eq:m2-n8} takes $O(\Eplus(T))$ operations---at most $O(M^3)$, and $O((1+\delta)M^2)$ whenever $\max_{a\neq 0}|T_a|\le\delta$ (multiplying by $O(n)$ in bit complexity, or $O(n\log M)$ using deterministic sorting)---compared with $4^n$ Pauli expectations in~\eqref{eq:m2-def}.
 \end{proposition}
 
 \begin{proof}
-For every $(a,b)\in\F_2^n\times\F_2^n$, direct expansion gives
+For every $(a,b)\in\F_2^n\times\F_2^n$, using the binary inner product $b\cdot y\in\F_2$,
 \[
 \bra{T}X^a Z^b\ket{T} = \frac{1}{M}\sum_{x,y\in T}(-1)^{b\cdot y}\braket{x}{y\oplus a}
 = \frac{(-1)^{b\cdot a}}{M}\sum_{x\in T_a}(-1)^{b\cdot x}.
 \]
-Because $|\bra{T}P_{a,b}\ket{T}|=|\bra{T}X^a Z^b\ket{T}|$, raising to the fourth power and averaging over $b\in\F_2^n$ yields
+Because $P_{a,b}=i^{w(a,b)}X^a Z^b$ satisfies $|\bra{T}P_{a,b}\ket{T}|=|\bra{T}X^a Z^b\ket{T}|$, raising to the fourth power eliminates all phase signs and averaging over $b\in\F_2^n$ yields
 \[
 2^{-n}\sum_{b\in\F_2^n}\bra{T}P_{a,b}\ket{T}^4
 = \frac{1}{M^4}\sum_{x_1,x_2,x_3,x_4\in T_a}\!\left(2^{-n}\sum_{b\in\F_2^n}(-1)^{b\cdot(x_1\oplus x_2\oplus x_3\oplus x_4)}\right)
-= \frac{\Eplus(T_a)}{M^4}.
+= \frac{\Eplus(T_a)}{M^4}
 \]
-Summing over $a\in\F_2^n$ proves $2^{-M_2(\ket{T})}=N_8(T)/M^4$.
+(both sides equal $0$ when $T_a=\emptyset$, using $\Eplus(\emptyset)=0$). Summing over $a\in\F_2^n$ proves $2^{-M_2(\ket{T})}=N_8(T)/M^4$.
 
-For the Gowers-$U^3$ and $\RM(1,3)$ characterizations, fix $h_3=a\in\F_2^n$. The map $(x,h_1,h_2)\mapsto (x, x\oplus h_1, x\oplus h_2, x\oplus h_1\oplus h_2)$ is a bijection from $(\F_2^n)^3$ onto $\{(x_1,x_2,x_3,x_4)\in(\F_2^n)^4 : x_1\oplus x_2\oplus x_3\oplus x_4=0\}$, and all eight cube vertices $x_\omega=x\oplus\omega_1 h_1\oplus\omega_2 h_2\oplus\omega_3 h_3$ lie in $T$ if and only if the four $\omega_3=0$ vertices lie in $T_a=T\cap(T\oplus a)$. Hence $2^{4n}\|1_T\|_{U^3(\F_2^n)}^8=\sum_a \Eplus(T_a)=N_8(T)$. Moreover, $(x,h_1,h_2,h_3)\mapsto(x_\omega)_{\omega\in\{0,1\}^3}$ is injective (recovering $x=x_{000}$ and $h_r=x_{e_r}\oplus x_{000}$) and its image consists precisely of those $8$-tuples $(x_\omega)\in(\F_2^n)^8$ whose coordinate slices $\omega\mapsto(x_\omega)_j$ are affine linear on $\F_2^3$, i.e., codewords of $\RM(1,3)$. Finally, bucketing all $M^2$ ordered pairs $(x,y)\in T^2$ by $a=x\oplus y$ builds every nonempty $T_a$ and evaluates $\Eplus(T)=\sum_a |T_a|^2$ in $O(M^2)$ time; evaluating $\Eplus(T_a)$ for each $a\neq 0$ then takes $O(|T_a|^2)$ operations, giving total work $O(M^2+\sum_{a\neq 0}|T_a|^2)=O(\Eplus(T))$, which is $O(\delta M^2)$ when $\max_{a\neq 0}|T_a|\le\delta$ since $\sum_{a\neq 0}|T_a|=M(M-1)$.
+For the Gowers-$U^3$ and $\RM(1,3)$ characterizations, fix $h_3=a\in\F_2^n$. The map $(x,h_1,h_2)\mapsto (x, x\oplus h_1, x\oplus h_2, x\oplus h_1\oplus h_2)$ is a bijection from $(\F_2^n)^3$ onto $\{(x_1,x_2,x_3,x_4)\in(\F_2^n)^4 : x_1\oplus x_2\oplus x_3\oplus x_4=0\}$, and all eight cube vertices $x_\omega=x\oplus\omega_1 h_1\oplus\omega_2 h_2\oplus\omega_3 h_3$ lie in $T$ iff the four $\omega_3=0$ vertices lie in $T_a$. Hence $2^{4n}\|1_T\|_{U^3(\F_2^n)}^8=\sum_a \Eplus(T_a)=N_8(T)$. Moreover, $(x,h_1,h_2,h_3)\mapsto(x_\omega)_{\omega\in\{0,1\}^3}$ is injective (recovering $x=x_{000}$ and $h_r=x_{e_r}\oplus x_{000}$) and its image consists precisely of those $8$-tuples $(x_\omega)\in(\F_2^n)^8$ whose coordinate slices $\omega\mapsto(x_\omega)_j$ are affine linear on $\F_2^3$, i.e., codewords of $\RM(1,3)$. Finally, bucketing all $M^2$ ordered pairs $(x,y)\in T^2$ by $a=x\oplus y$ builds every nonempty $T_a$ and evaluates $\Eplus(T)=\sum_a |T_a|^2$ in $O(M^2)$ expected word-RAM dictionary operations; evaluating $\Eplus(T_a)$ for each nonempty $a\neq 0$ then takes $O(|T_a|^2)$ operations, giving total work $O(M^2+\sum_{a\neq 0}|T_a|^2)=O(\Eplus(T))$, which is $O((1+\delta)M^2)$ whenever $\max_{a\neq 0}|T_a|\le\delta$ since $\sum_{a\neq 0}|T_a|=M(M-1)$.
 \end{proof}
 
 We next establish the universal ceiling on $M_2$ for global Clifford images of block-product states, extending the single-state Weyl--Heisenberg bound of Leone, Oliviero, and Hamma~\cite{loh22} to arbitrary (non-dividing) block partitions and arbitrary factor counts.
@@ -112,7 +114,9 @@ Let $C\in\Clif_n$ be any $n$-qubit Clifford unitary, let $n=b_1+\dots+b_r$ be an
 \item \emph{Exact per-block ceiling:}
 \begin{equation}\label{eq:exact-partition-ceil}
 M_2(\ket{\Psi}) \le \sum_{j=1}^r \log_2\!\left(\frac{2^{b_j}+1}{2}\right)
-= n - \sum_{j=1}^r \Big(1 - \log_2(1 + 2^{-b_j})\Big).
+= n - \sum_{j=1}^r \Big(1 - \log_2(1 + 2^{-b_j})\Big),
+\qquad
+2^n\cdot 2^{-M_2(\ket{\Psi})} \ge \prod_{j=1}^r \frac{2}{1+2^{-b_j}}.
 \end{equation}
 \item \emph{Bounded-block ceiling (no divisibility assumption):} Setting $b:=\max_{1\le j\le r} b_j$, the density $g(x):=\frac{1}{x}\log_2((2^x+1)/2)$ is strictly increasing on $(0,\infty)$, whence unconditionally (whether $b\mid n$ or not)
 \begin{equation}\label{eq:block-ceil}
@@ -126,15 +130,15 @@ M_2(\ket{\Psi}) \le n\,g(b) = \frac{n}{b}\log_2\!\left(\frac{2^b+1}{2}\right).
 \end{proposition}
 
 \begin{proof}
-For any single pure state $\ket{\phi}$ on $k\ge 1$ qubits, $\bra{\phi}I^{\otimes k}\ket{\phi}^2=1$ and $\sum_{P\in\Pauli_k\setminus\{I^{\otimes k}\}}\bra{\phi}P\ket{\phi}^2=2^k-1$. By Cauchy--Schwarz over the $4^k-1$ non-identity Paulis~\cite{loh22},
+For any pure state $\ket{\phi}$ on $k\ge 1$ qubits, $\bra{\phi}I^{\otimes k}\ket{\phi}^2=1$ and $\sum_{P\in\Pauli_k\setminus\{I^{\otimes k}\}}\bra{\phi}P\ket{\phi}^2=2^k-1$. By Cauchy--Schwarz over the $4^k-1$ non-identity Paulis~\cite{loh22},
 \[
 \sum_{P\in\Pauli_k}\bra{\phi}P\ket{\phi}^4 \ge 1 + \frac{(2^k-1)^2}{4^k-1} = 1 + \frac{2^k-1}{2^k+1} = \frac{2^{k+1}}{2^k+1},
 \]
-so $2^{-M_2(\ket{\phi})}\ge \frac{2}{2^k+1}$ and $M_2(\ket{\phi})\le\log_2((2^k+1)/2)$. Because $C\in\Clif_n$ permutes $\Pauli_n$ up to signs $\pm 1$ and $M_2$ is additive on tensor products, $M_2(\ket{\Psi})=\sum_{j=1}^r M_2(\ket{\phi_j})$, proving~(1) and immediately yielding
+so $2^{-M_2(\ket{\phi})}\ge \frac{2}{2^k+1}$ and $M_2(\ket{\phi})\le\log_2((2^k+1)/2)$. Because $C\in\Clif_n$ permutes $\Pauli_n$ up to signs $\pm 1$ and $M_2$ is additive on tensor products, $M_2(\ket{\Psi})=\sum_{j=1}^r M_2(\ket{\phi_j})$ and
 \[
 2^{-M_2(\ket{\Psi})} = \prod_{j=1}^r 2^{-M_2(\ket{\phi_j})} \ge \prod_{j=1}^r \frac{2}{2^{b_j}+1} = 2^{-n}\prod_{j=1}^r \frac{2}{1+2^{-b_j}} \ge \left(\frac{2}{1+2^{-b_{\min}}}\right)^{\!r} 2^{-n},
 \]
-which proves~(3) since $b_{\min}\ge 1\implies 1+2^{-b_{\min}}\le 3/2$.
+proving~(1) and~(3) (since $b_{\min}\ge 1\implies 1+2^{-b_{\min}}\le 3/2$).
 
 For~(2), consider $h(x):=\ln((2^x+1)/2)$ on $[0,\infty)$. We have $h(0)=\ln 1=0$, $h'(x)=\frac{2^x\ln 2}{2^x+1}$, and
 \[
@@ -158,7 +162,7 @@ Both inequalities are tight ($=1$) whenever $T$ is an affine subspace of $\F_2^n
 \begin{proof}
 By the affine-quadratic representation of Dehaene and De~Moor~\cite{ddm03}, every stabilizer state $\ket{\phi}\in\Stab_n$ has the form $\ket{\phi}=|A|^{-1/2}\sum_{x\in A} i^{q(x)}\ket{x}$ (up to global phase) for an affine subspace $A\subseteq\F_2^n$ and a $\Z_4$-valued quadratic phase $q\colon A\to\Z_4$. By the triangle inequality, $|\braket{\phi}{T}|=|A|^{-1/2}|T|^{-1/2}|\sum_{x\in A\cap T} i^{-q(x)}|\le |A\cap T|/\sqrt{|A|\,|T|}$, with equality attained for every affine subspace $A$ by taking $q\equiv 0$ (the flat real stabilizer state $\ket{A}\in\Stab_n$). Squaring yields the exact maximization formula for $\Fstab(\ket{T})$.
 
-Now fix any affine subspace $A\subseteq\F_2^n$, write $S:=A\cap T$, $s:=|S|$, $a:=|A|$, and let $W:=A\oplus A$ be its linear direction space ($|W|=a$). Every difference $x\oplus y$ ($x,y\in S$) belongs to $W$, so Cauchy--Schwarz gives
+Now fix any affine subspace $A\subseteq\F_2^n$, write $S:=A\cap T$, $s:=|S|$, $a:=|A|$, and let $W:=A\oplus A$ be its linear direction space ($|W|=a$). If $s=0$, then $s^2/a=0\le\Eplus(T)^{1/3}$ trivially. Otherwise, every difference $x\oplus y$ ($x,y\in S$) belongs to $W$, so Cauchy--Schwarz gives
 \[
 \Eplus(T) \ge \Eplus(S) = \sum_{d\in W} r_S(d)^2 \ge \frac{1}{|W|}\left(\sum_{d\in W} r_S(d)\right)^2 = \frac{s^4}{a}.
 \]
@@ -169,7 +173,7 @@ Because $S\subseteq A$ implies $s\le a$ (hence $(s/a)^2\le 1$), multiplying by $
 so $s^2/a\le \Eplus(T)^{1/3}$. Dividing by $|T|$ and maximizing over $A$ gives $\Fstab(\ket{T})\le \Eplus(T)^{1/3}/|T|$, and convex duality for stabilizer extent~\cite{bbccgh19} yields $\xi(\ket{T})\ge 1/\Fstab(\ket{T})\ge |T|/\Eplus(T)^{1/3}$. If $T$ is an affine subspace, then $\Eplus(T)=|T|^3$ and $\ket{T}\in\Stab_n$, giving equality throughout.
 \end{proof}
 
-\section{Exact APN-Optimality on Reversible Boolean Graph States}\label{sec:apn}
+\section{Difference-Energy Bounds and APN Stabilizer-Fidelity Dichotomy}\label{sec:apn}
 
 Fix $m\ge 1$, set $M:=2^m$ and $n:=2m$, and let $f\colon\F_2^m\to\F_2^m$ be \emph{any} function (bijective or not). Its computational graph subset and reversible graph state on $n=2m$ qubits are
 \begin{equation}\label{eq:graph-state}
@@ -177,27 +181,29 @@ T_f := \{(f(k),k) : k\in\F_2^m\} \subseteq \F_2^{2m},
 \qquad
 \ket{\Gamma_f} := \ket{T_f} = 2^{-m/2}\sum_{k\in\F_2^m}\ket{f(k)}\ket{k}.
 \end{equation}
-Notice that $|T_f|=M=2^m$ unconditionally, and $\ket{\Gamma_f}=U_f(\ket{0^m}\otimes\ket{+^m})$ where $U_f\ket{y,k}=\ket{y\oplus f(k),k}$ is the standard reversible oracle for $f$. Grouping the sum by output values $y\in\im(f)$ yields the exact Schmidt decomposition
+Notice that $|T_f|=M=2^m$ unconditionally, and mathematically $\ket{\Gamma_f}=U_f(\ket{0^m}\otimes\ket{+^m})$ where $U_f\ket{y,k}=\ket{y\oplus f(k),k}$ is the reversible unitary oracle for $f$ (which admits a polynomial-size circuit whenever $f$ is supplied with a polynomial-size classical circuit, as in our explicit finite-field families below, though not for generic $f$). Grouping~\eqref{eq:graph-state} by output values $y\in\im(f)$ yields the exact Schmidt decomposition across the $(m\mid m)$ output/input register cut:
 \[
 \ket{\Gamma_f} = \sum_{y\in\im(f)} \sqrt{\frac{|f^{-1}(y)|}{M}}\,\ket{y}\otimes\left(\frac{1}{\sqrt{|f^{-1}(y)|}}\sum_{k\in f^{-1}(y)}\ket{k}\right),
 \]
-so across the $(m\mid m)$ bipartition, $\SR(\ket{\Gamma_f})=|\im(f)|$ (equal to the maximum $2^m=2^{n/2}$ with von Neumann entanglement entropy $S_{\mathrm{vN}}=m=n/2$ bits whenever $f$ is bijective).
+so $\SR(\ket{\Gamma_f})=|\im(f)|$ across that cut (equal to $2^m=2^{n/2}$ with von Neumann entanglement entropy $S_{\mathrm{vN}}=m=n/2$ bits whenever $f$ is bijective).
 
 Recall from differential cryptanalysis~\cite{nyberg93,carlet21} that for $\delta_x\in\F_2^m\setminus\{0\}$ and $\delta_y\in\F_2^m$, the difference count is
 \[
 s(\delta_y,\delta_x) := \big|\{k\in\F_2^m : f(k\oplus\delta_x)\oplus f(k)=\delta_y\}\big|,
 \]
-and the \emph{differential uniformity} of $f$ is $\delta(f):=\max_{\delta_x\neq 0,\;\delta_y\in\F_2^m} s(\delta_y,\delta_x)$. Because $k\mapsto k\oplus\delta_x$ is a fixed-point-free involution on the solution set, every $s(\delta_y,\delta_x)$ is an even non-negative integer, so $\delta(f)\ge 2$ always; $f$ is \emph{Almost Perfect Nonlinear (APN)} if $\delta(f)=2$.
+and the \emph{differential uniformity} of $f$ is $\delta(f):=\max_{\delta_x\neq 0,\;\delta_y\in\F_2^m} s(\delta_y,\delta_x)$. Because $k\mapsto k\oplus\delta_x$ is a fixed-point-free involution on the solution set, every $s(\delta_y,\delta_x)$ is an even non-negative integer, so $\delta(f)\ge 2$ always; $f$ is \emph{Almost Perfect Nonlinear (APN)} if $\delta(f)=2$. By a classical characterization~\cite[Definition~80, pp.~420--421]{carlet21}, $f$ is APN if and only if its graph $T_f$ is a Sidon set in $\F_2^{2m}$ (no four distinct points sum to $0$).
 
-\begin{theorem}[Exact APN-optimality of additive energy and stabilizer R\'enyi-$2$ magic]\label{thm:apn-opt}
+In~\cite[Theorem~1, eqs.~(42)--(46)]{lx26}, Liu and Xu proved for \emph{arbitrary} cardinality-$2^m$ subsets $T\subseteq\F_2^n$ that $\Eplus(T)\ge 3M^2-2M$, $N_8(T)\ge 7M^2-6M$, and $M_2(\ket{T})\le 2m-\log_2(7-6\cdot 2^{-m})$ with equality iff $T$ is Sidon. Part~(1) of Theorem~\ref{thm:apn-opt} establishes a strictly stronger per-difference intersection energy lower bound $\Eplus(T_{f,a})\ge 6s(a)^2-8s(a)$ exploiting the involution symmetry $T_{f,a}=T_{f,a}\oplus a$ (yielding exact equality $64$ at $s(a)=4$, which we use directly in Theorem~\ref{thm:families-ceilings}(2)), and Part~(2) records the resulting independent specialization of Liu--Xu's Sidon extremality theorem to Boolean graphs.
+
+\begin{theorem}[Strengthened per-difference energy bound and APN magic extremality~\cite{lx26,carlet21}]\label{thm:apn-opt}
 For every integer $m\ge 1$ ($M=2^m$, $n=2m$) and every function $f\colon\F_2^m\to\F_2^m$:
 \begin{enumerate}\setlength{\itemsep}{2pt}
-\item For every nonzero $a=(\delta_y,\delta_x)\in\F_2^{2m}\setminus\{0\}$, the intersection $T_{f,a}:=T_f\cap(T_f\oplus a)$ has even size $s(a)=|T_{f,a}|$ (with $s(a)=0$ when $\delta_x=0$ and $s(a)=s(\delta_y,\delta_x)$ when $\delta_x\neq 0$), and satisfies
+\item \emph{Strengthened per-difference bound:} For every nonzero $a=(\delta_y,\delta_x)\in\F_2^{2m}\setminus\{0\}$, the intersection $T_{f,a}:=T_f\cap(T_f\oplus a)$ has even size $s(a)=|T_{f,a}|$ (with $s(a)=0$ when $\delta_x=0$ and $s(a)=s(\delta_y,\delta_x)$ when $\delta_x\neq 0$), and satisfies
 \begin{equation}\label{eq:per-a-energy}
 \Eplus(T_{f,a}) \ge 6 s(a)^2 - 8 s(a) \ge 4 s(a),
 \end{equation}
-with $\Eplus(T_{f,a})=8=4s(a)$ when $s(a)=2$, $\Eplus(T_{f,a})=64$ when $s(a)=4$, and $\Eplus(T_{f,a})>4s(a)$ strictly whenever $s(a)\ge 4$.
-\item Unconditionally,
+with $\Eplus(T_{f,a})=0$ when $s(a)=0$, $\Eplus(T_{f,a})=8=4s(a)$ when $s(a)=2$, $\Eplus(T_{f,a})=64$ when $s(a)=4$, and $\Eplus(T_{f,a})>4s(a)$ strictly whenever $s(a)\ge 4$.
+\item \emph{APN extremality (corollary of~\cite{lx26} and~\cite{carlet21}):} Unconditionally,
 \begin{equation}\label{eq:apn-bounds}
 \Eplus(T_f) \ge 3M^2 - 2M,
 \qquad
@@ -210,29 +216,25 @@ and equality holds in any (equivalently, all three) of~\eqref{eq:apn-bounds} \te
 \end{theorem}
 
 \begin{proof}
-For $a=(\delta_y,\delta_x)\in\F_2^{2m}$, a point $(f(k),k)\in T_f$ belongs to $T_{f,a}$ iff $(f(k)\oplus\delta_y,k\oplus\delta_x)\in T_f$, i.e., $f(k\oplus\delta_x)\oplus f(k)=\delta_y$. Thus $T_{f,0}=T_f$ ($|T_{f,0}|=M$), $T_{f,(\delta_y,0)}=\emptyset$ for $\delta_y\neq 0$, and $|T_{f,(\delta_y,\delta_x)}|=s(\delta_y,\delta_x)\in 2\Z_{\ge 0}$ for $\delta_x\neq 0$. Counting all ordered distinct pairs in $T_f^2$ gives $\sum_{a\neq 0}s(a)=M(M-1)$.
+For $a=(\delta_y,\delta_x)\in\F_2^{2m}$, a point $(f(k),k)\in T_f$ belongs to $T_{f,a}$ iff $f(k\oplus\delta_x)\oplus f(k)=\delta_y$. Thus $T_{f,0}=T_f$ ($|T_{f,0}|=M$), $T_{f,(\delta_y,0)}=\emptyset$ for $\delta_y\neq 0$, and $|T_{f,(\delta_y,\delta_x)}|=s(\delta_y,\delta_x)\in 2\Z_{\ge 0}$ for $\delta_x\neq 0$. Counting all ordered distinct pairs in $T_f^2$ gives $\sum_{a\neq 0}s(a)=M(M-1)$.
 
-Fix $a\neq 0$ with $S:=T_{f,a}$ of even size $s=s(a)\ge 2$. Since $S=S\oplus a$, we have $r_S(0)=s$ and $r_S(a)=s$. For any ordered pair $(x,y)\in S^2$ with difference $d:=x\oplus y\notin\{0,a\}$, the four ordered pairs $(x,y)$, $(y,x)$, $(x\oplus a,y\oplus a)$, and $(y\oplus a,x\oplus a)$ all lie in $S^2$, have difference $d$, and have pairwise distinct first coordinates (because $d\neq 0$, $a\neq 0$, and $d\neq a$). Thus $r_S(d)\ge 4$ for every $d\notin\{0,a\}$ with $r_S(d)>0$. Since $\sum_{d\notin\{0,a\}}r_S(d)=s^2-2s$, we obtain
+Fix $a\neq 0$ and write $S:=T_{f,a}$, $s:=s(a)$. If $s=0$, then $\Eplus(\emptyset)=0=6s^2-8s=4s$. Suppose $s\ge 2$ is even. Since $S=S\oplus a$, we have $r_S(0)=s$ and $r_S(a)=s$. For any ordered pair $(x,y)\in S^2$ with difference $d:=x\oplus y\notin\{0,a\}$, the four ordered pairs $(x,y)$, $(y,x)$, $(x\oplus a,y\oplus a)$, and $(y\oplus a,x\oplus a)$ all lie in $S^2$, have difference $d$, and have pairwise distinct first coordinates (because $d\neq 0$, $a\neq 0$, and $d\neq a$). Thus $r_S(d)\ge 4$ for every $d\notin\{0,a\}$ with $r_S(d)>0$. Since $\sum_{d\notin\{0,a\}}r_S(d)=s^2-2s$,
 \[
 \Eplus(S) = r_S(0)^2 + r_S(a)^2 + \sum_{d\notin\{0,a\}} r_S(d)^2
 \ge 2s^2 + 4(s^2-2s) = 6s^2 - 8s,
 \]
 and $6s^2-8s - 4s = 6s(s-2)\ge 0$ for all even $s\ge 0$, with equality iff $s\in\{0,2\}$. When $s=2$, $S=\{x,x\oplus a\}$ is a $1$-dimensional affine subspace so $\Eplus(S)=2^3=8$; when $s=4$, $S=\{x,x\oplus a,y,y\oplus a\}$ is a $2$-dimensional affine subspace so $\Eplus(S)=4^3=64$, proving~(1).
 
-For~(2), because every $s(a)$ ($a\neq 0$) is even, $s(a)^2\ge 2s(a)$ with equality iff $s(a)\in\{0,2\}$, whence
-\[
-\Eplus(T_f) = M^2 + \sum_{a\neq 0} s(a)^2 \ge M^2 + 2\sum_{a\neq 0} s(a) = 3M^2 - 2M,
-\]
-with equality iff $f$ is APN. Combining this with~(1) inside Proposition~\ref{prop:gowers-u3} gives
+For~(2), because every $s(a)$ ($a\neq 0$) is even, $s(a)^2\ge 2s(a)$ with equality iff $s(a)\in\{0,2\}$, whence $\Eplus(T_f)=M^2+\sum_{a\neq 0}s(a)^2\ge M^2+2\sum_{a\neq 0}s(a)=3M^2-2M$ with equality iff $f$ is APN. Combining this with~(1) in Proposition~\ref{prop:gowers-u3} gives
 \[
 N_8(T_f) = \Eplus(T_f) + \sum_{a\neq 0}\Eplus(T_{f,a})
 \ge (3M^2 - 2M) + 4\sum_{a\neq 0} s(a)
 = 7M^2 - 6M,
 \]
-with equality iff $s(a)\in\{0,2\}$ for all $a\neq 0$, i.e., iff $f$ is APN. Finally, $2^{-M_2(\ket{\Gamma_f})}=N_8(T_f)/M^4\ge (7-6\cdot 2^{-m})/2^{2m}$ yields $M_2(\ket{\Gamma_f})\le 2m-\log_2(7-6\cdot 2^{-m})$ with the exact same equality condition.
+with equality iff $s(a)\in\{0,2\}$ for all $a\neq 0$ (i.e., iff $f$ is APN), yielding~\eqref{eq:apn-bounds}.
 \end{proof}
 
-Remarkably, stabilizer fidelity $\Fstab(\ket{\Gamma_f})$ exhibits an even sharper discrete characterization of APN functions, pinning down the stabilizer extent $\xi(\ket{\Gamma_f})$ to within a factor $9/4$ of the trivial computational-basis upper bound $\xi(\ket{\Gamma_f})\le 2^{n/2}$ (a cubic improvement in the exponent over the general $\Omega(2^{n/6})$ bound of Proposition~\ref{prop:energy-extent}).
+We now prove our central new characterization of APN functions via \emph{stabilizer fidelity}: for every $m\ge 2$, $\Fstab(\ket{\Gamma_f})$ exhibits a sharp universal spectral gap separating APN functions from all non-APN functions and pinning down the stabilizer extent $\xi(\ket{\Gamma_f})$ to within a factor $9/4$ of the trivial computational-basis upper bound $2^{n/2}$ (a cubic improvement in the exponent over the general $\Omega(2^{n/6})$ bound of Proposition~\ref{prop:energy-extent}).
 
 \begin{theorem}[Exact APN stabilizer-fidelity dichotomy and near-tight extent]\label{thm:fid-dichotomy}
 Let $m\ge 2$ ($M=2^m$, $n=2m$) and let $f\colon\F_2^m\to\F_2^m$ be any function of differential uniformity $\delta=\delta(f)$.
@@ -247,21 +249,21 @@ Let $m\ge 2$ ($M=2^m$, $n=2m$) and let $f\colon\F_2^m\to\F_2^m$ be any function 
 \end{equation}
 \item If $f$ is not APN ($\delta\ge 4$), then $\Fstab(\ket{\Gamma_f})\ge 4\cdot 2^{-m}=4\cdot 2^{-n/2}$.
 \end{itemize}
-In particular, $\Fstab(\ket{\Gamma_f})\ge\frac{9}{4}\cdot 2^{-m}$ for every $f\colon\F_2^m\to\F_2^m$, equality holds \textbf{if and only if} $f$ is APN, and no function can attain $\Fstab(\ket{\Gamma_f})\in(\frac{9}{4}\cdot 2^{-m},\;4\cdot 2^{-m})$.
-\item \emph{General $\delta$-differential-uniformity bound:} For every $f\colon\F_2^m\to\F_2^m$ with $\delta=\delta(f)$,
+In particular, for every $m\ge 2$ and every $f\colon\F_2^m\to\F_2^m$, $\Fstab(\ket{\Gamma_f})\ge\frac{9}{4}\cdot 2^{-m}$ with equality \textbf{if and only if} $f$ is APN, and no function can attain $\Fstab(\ket{\Gamma_f})\in(\frac{9}{4}\cdot 2^{-m},\;4\cdot 2^{-m})$. (The hypothesis $m\ge 2$ is sharp: at $m=1$, $|T_f|=2$ is always an affine line, so $\Fstab(\ket{\Gamma_f})=1$.)
+\item \emph{General $\delta$-differential-uniformity bound:} For every $m\ge 2$ and every $f\colon\F_2^m\to\F_2^m$ with $\delta=\delta(f)$,
 \begin{equation}\label{eq:delta-du-fid}
 \Fstab(\ket{\Gamma_f}) \le \frac{4\delta^2}{4\delta-1}\cdot 2^{-m},
 \qquad
 \frac{4\delta-1}{4\delta^2}\cdot 2^{n/2} \le \xi(\ket{\Gamma_f}) \le 2^{n/2}.
 \end{equation}
-\item \emph{Sharpness at $m=2$:} For $f(k)=k^3$ on $\F_4$, $\ket{\Gamma_{k^3,2}}$ is Clifford-equivalent to $\ket{0}\otimes\ket{\mathrm{CCZ}}$, attaining exact equality $\Fstab(\ket{\Gamma_{k^3,2}})=9/16$ and $\xi(\ket{\Gamma_{k^3,2}})=16/9=\frac{4}{9}\cdot 2^2$.
+\item \emph{Exact sharpness at $m=2$:} For $f(k)=k^3$ over $\F_4=\F_2[x]/(x^2+x+1)$ on register qubits $(y_1,y_0,k_1,k_0)$, the local Clifford unitary $I_{y_1}\otimes (HX)_{y_0}\otimes X_{k_1}\otimes X_{k_0}$ maps $\ket{\Gamma_{k^3,2}}$ identically onto $\ket{0}\otimes\ket{\mathrm{CCZ}}$, attaining exact equality $\Fstab(\ket{\Gamma_{k^3,2}})=9/16$ and $\xi(\ket{\Gamma_{k^3,2}})=16/9=\frac{4}{9}\cdot 2^2$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-First, the computational-basis expansion~\eqref{eq:graph-state} decomposes $\ket{\Gamma_f}$ into $M$ stabilizer states with coefficients $M^{-1/2}$, immediately giving $\xi(\ket{\Gamma_f})\le (M\cdot M^{-1/2})^2=M=2^{n/2}$ for every $f$.
+The computational-basis expansion~\eqref{eq:graph-state} decomposes $\ket{\Gamma_f}$ into $M$ stabilizer states with coefficients $M^{-1/2}$, immediately giving $\xi(\ket{\Gamma_f})\le (M\cdot M^{-1/2})^2=M=2^{n/2}$ for every $f$.
 
-For the universal lower bound on $\Fstab(\ket{\Gamma_f})$ at $m\ge 2$, since $|T_f|=2^m\ge 4$ we may pick any three distinct points $x_1,x_2,x_3\in T_f$. Their affine span $A:=\{x_1,x_2,x_3,x_1\oplus x_2\oplus x_3\}$ is a $2$-dimensional affine subspace of $\F_2^{2m}$ ($|A|=4$) with $|A\cap T_f|\ge 3$. By Proposition~\ref{prop:energy-extent}, $\Fstab(\ket{\Gamma_f})\ge 3^2/(4M)=\frac{9}{4}\cdot 2^{-m}$. If $f$ is not APN ($\delta\ge 4$), pick $a\neq 0$ with $|T_{f,a}|\ge 4$; the involution $x\mapsto x\oplus a$ yields two disjoint pairs $\{x_1,x_1\oplus a\}$ and $\{x_2,x_2\oplus a\}$ in $T_{f,a}$, whose union $A=\{x_1,x_1\oplus a,x_2,x_2\oplus a\}$ is a $2$-dimensional affine subspace contained entirely in $T_f$. Hence $|A|=|A\cap T_f|=4$, giving $\Fstab(\ket{\Gamma_f})\ge 4^2/(4M)=4\cdot 2^{-m}$.
+For the universal lower bound at $m\ge 2$, since $|T_f|=2^m\ge 4$ we may pick any three distinct points $x_1,x_2,x_3\in T_f$. Their affine span $A:=\{x_1,x_2,x_3,x_1\oplus x_2\oplus x_3\}$ is a $2$-dimensional affine subspace of $\F_2^{2m}$ ($|A|=4$) with $|A\cap T_f|\ge 3$. By Proposition~\ref{prop:energy-extent}, $\Fstab(\ket{\Gamma_f})\ge 3^2/(4M)=\frac{9}{4}\cdot 2^{-m}$. If $f$ is not APN ($\delta\ge 4$), pick $a\neq 0$ with $|T_{f,a}|\ge 4$; the involution $x\mapsto x\oplus a$ yields two disjoint pairs $\{x_1,x_1\oplus a\}$ and $\{x_2,x_2\oplus a\}$ in $T_{f,a}$, whose union $A=\{x_1,x_1\oplus a,x_2,x_2\oplus a\}$ is a $2$-dimensional affine subspace contained entirely in $T_f$. Hence $|A|=|A\cap T_f|=4$, giving $\Fstab(\ket{\Gamma_f})\ge 4^2/(4M)=4\cdot 2^{-m}$.
 
 Now let $A\subseteq\F_2^{2m}$ be any affine subspace of dimension $d\ge 0$ ($|A|=2^d$), and set $S:=A\cap T_f$ and $s:=|S|$. For every nonzero $a\in W:=A\oplus A$, any unordered pair $\{x,y\}\subseteq S$ with $x\oplus y=a$ is a pair $\{x,x\oplus a\}\subseteq T_{f,a}$, and $T_{f,a}$ partitions into $s(a)/2\le\delta/2$ such disjoint pairs. Summing over all $2^d-1$ nonzero vectors $a\in W\setminus\{0\}$ yields the generalized Sidon inequality
 \begin{equation}\label{eq:sidon}
@@ -283,16 +285,20 @@ When $f$ is APN ($\delta=2$), \eqref{eq:sidon} becomes $2^d\ge (s^2-s+2)/2$, and
 \end{itemize}
 Therefore $\Fstab(\ket{\Gamma_f})\le\frac{9}{4}\cdot 2^{-m}$, matching the lower bound and establishing~\eqref{eq:apn-exact-fid}.
 
-Finally, at $m=2$ over $\F_4=\F_2[x]/(x^2+x+1)$, $k^3$ maps $0\mapsto 0$ and $\{1,\omega,\omega^2\}\mapsto 1$, so its high output bit vanishes identically while its low output bit is $k_0\lor k_1 = 1\oplus (1\oplus k_0)(1\oplus k_1)$. Thus $\ket{\Gamma_{k^3,2}}=\ket{0}\otimes\frac{1}{2}(\ket{000}+\ket{101}+\ket{110}+\ket{111})$, which maps to $\ket{0}\otimes\ket{\mathrm{CCZ}}$ under local $X$ and Hadamard gates on the output qubit. By~\cite{bbccgh19} (and~\cite{fredriksen26}), $\Fstab(\ket{\mathrm{CCZ}})=9/16$ and $\xi(\ket{\mathrm{CCZ}})=16/9$, proving~(3).
+Finally, at $m=2$ over $\F_4=\F_2[x]/(x^2+x+1)$, $k^3$ maps $0\mapsto 0$ and $\{1,\omega,\omega^2\}\mapsto 1$, so its high output bit $y_1$ vanishes identically while its low output bit is $y_0=k_1\lor k_0$. Thus
+\[
+\ket{\Gamma_{k^3,2}} = \ket{0}_{y_1}\otimes\frac{1}{2}\big(\ket{000}+\ket{101}+\ket{110}+\ket{111}\big)_{y_0,k_1,k_0}.
+\]
+Applying $X\otimes X\otimes X$ on $(y_0,k_1,k_0)$ maps this $3$-qubit state to $\frac{1}{2}(\ket{000}+\ket{001}+\ket{010}+\ket{111})=\frac{1}{2}\sum_{a,b\in\{0,1\}}\ket{a b,\,a,\,b}$; applying $H$ on $y_0$ then produces $2^{-3/2}\sum_{z,a,b\in\{0,1\}}(-1)^{z a b}\ket{z,a,b}=\ket{\mathrm{CCZ}}$ with exact unit phase. By~\cite[eq.~(31)]{bbccgh19} (and~\cite{fredriksen26}), $\Fstab(\ket{\mathrm{CCZ}})=9/16$ and $\xi(\ket{\mathrm{CCZ}})=16/9$, proving~(3).
 \end{proof}
 
-We now instantiate Theorems~\ref{thm:apn-opt} and~\ref{thm:fid-dichotomy} on two canonical finite-field families---Gold power maps and AES field inversion---and prove unconditional Clifford block-product and factor-count impossibility.
+We now instantiate Theorems~\ref{thm:apn-opt} and~\ref{thm:fid-dichotomy} on two explicit finite-field families---Gold power maps and finite-field inversion---and derive exact zero-gap fixed-block, linear-fraction, and factor-count Clifford exclusions. Throughout, we identify $\F_{2^m}\cong\F_2[x]/(p_m(x))$ for an explicit degree-$m$ irreducible polynomial $p_m\in\F_2[x]$ (using the Rijndael polynomial $x^8+x^4+x^3+x+1$ at $m=8$; note that the full AES S-box of NIST FIPS~197 composes the field-inversion component $f_{\mathrm{inv}}$ with an invertible $\F_2$-affine output transformation, which acts as a Clifford CNOT+$X$ circuit on the output register and therefore leaves $M_2$, $\Fstab$, $\xi$, and $\SR$ unchanged).
 
-\begin{theorem}[Closed-form families and all-$b$ / linear-fraction / factor-count impossibility]\label{thm:families-ceilings}
-Let $m\ge 2$, $M=2^m$, $n=2m$, and identify $\F_2^m\cong\F_{2^m}$.
+\begin{theorem}[Closed-form families and all-$b$ / linear-fraction / factor-count exclusions]\label{thm:families-ceilings}
+Let $m\ge 2$, $M=2^m$, $n=2m$, and identify $\F_2^m\cong\F_{2^m}=\F_2[x]/(p_m(x))$.
 \begin{enumerate}\setlength{\itemsep}{2pt}
-\item \emph{Gold power maps:} For any integer $i\ge 1$ with $\gcd(i,m)=1$ (in particular, the Gold cube $f(k)=k^3$ for every $m\ge 2$, prepared by one $\F_{2^m}$ squaring and multiplication), $f(k)=k^{2^i+1}$ is APN, so $\ket{\Gamma_{k^{2^i+1},m}}$ attains exact equality in~\eqref{eq:apn-bounds} and~\eqref{eq:apn-exact-fid} for \emph{every} $m\ge 2$. Moreover, for $k^3$, $\SR(\ket{\Gamma_{k^3,m}})=2^m$ ($S_{\mathrm{vN}}=m$) when $m$ is odd, while $k^3$ is $3$-to-$1$ on $\F_{2^m}^\times$ when $m$ is even, giving $\SR(\ket{\Gamma_{k^3,m}})=(2^m+2)/3$.
-\item \emph{AES inversion:} For $f_{\mathrm{inv}}(k):=k^{2^m-2}$ ($f_{\mathrm{inv}}(0)=0$, $f_{\mathrm{inv}}(k)=k^{-1}$ for $k\neq 0$), $f_{\mathrm{inv}}$ is an involution (hence bijective with maximal $\SR(\ket{\Gamma_{\mathrm{inv},m}})=2^m$ and $S_{\mathrm{vN}}=m$ for every $m\ge 1$), and:
+\item \emph{Gold power maps:} For any integer $i\ge 1$ with $\gcd(i,m)=1$ (in particular, the Gold cube $f(k)=k^3$ for every $m\ge 2$, as also noted in~\cite{lx26}), $f(k)=k^{2^i+1}$ is APN, so $\ket{\Gamma_{k^{2^i+1},m}}$ attains exact equality in~\eqref{eq:apn-bounds} and~\eqref{eq:apn-exact-fid} for \emph{every} $m\ge 2$. Moreover, across the $(m\mid m)$ register cut, $\SR(\ket{\Gamma_{k^3,m}})=2^m$ ($S_{\mathrm{vN}}=m$) when $m$ is odd, while $k^3$ is $3$-to-$1$ on $\F_{2^m}^\times$ when $m$ is even, giving $\SR(\ket{\Gamma_{k^3,m}})=(2^m+2)/3$.
+\item \emph{Finite-field inversion:} Define the zero-preserving inversion map $f_{\mathrm{inv}}\colon\F_{2^m}\to\F_{2^m}$ by $f_{\mathrm{inv}}(0):=0$ and $f_{\mathrm{inv}}(k):=k^{-1}$ for $k\in\F_{2^m}^\times$ (equivalently $f_{\mathrm{inv}}(k)=k^{2^m-2}$ for all $m\ge 2$). Then $f_{\mathrm{inv}}$ is an involution (hence bijective with $\SR(\ket{\Gamma_{\mathrm{inv},m}})=2^m$ and $S_{\mathrm{vN}}=m$ for every $m\ge 1$), and:
 \begin{itemize}\setlength{\itemsep}{1pt}
 \item For every \textbf{odd} $m\ge 3$, $f_{\mathrm{inv}}$ is APN ($\delta=2$), attaining exact equality in~\eqref{eq:apn-bounds} and~\eqref{eq:apn-exact-fid}.
 \item For every \textbf{even} $m\ge 2$, $\delta(f_{\mathrm{inv}})=4$ with exact $\F_4$-coset formulas
@@ -303,23 +309,23 @@ N_8(T_{\mathrm{inv}}) = 7M^2 + 50M - 56,
 \end{equation}
 yielding $M_2(\ket{\Gamma_{\mathrm{inv},m}})=2m-\log_2(7+50\cdot 2^{-m}-56\cdot 2^{-2m})$ and $\frac{15}{64}\cdot 2^{n/2}\le\xi(\ket{\Gamma_{\mathrm{inv},m}})\le 2^{n/2}$ (with $4\cdot 2^{-m}\le\Fstab(\ket{\Gamma_{\mathrm{inv},m}})\le\frac{64}{15}\cdot 2^{-m}$ for even $m\ge 4$, and $\Fstab=1$ at $m=2$).
 \end{itemize}
-\item \emph{All-$b$ and linear-fraction Clifford block-product impossibility:} For every fixed integer $b\ge 1$, there is a unique sharp zero-gap threshold $n_0(b)=2m_0(b)\ge 2b+2$ such that every APN graph state $\ket{\Gamma_f}$ on $n=2m$ qubits strictly exceeds the global Clifford $b$-block ceiling~\eqref{eq:block-ceil} \textbf{if and only if} $n\ge n_0(b)$ (Table~\ref{tab:thresholds}). Asymptotically, for any constant $c<1/\log_2 7\approx 0.356207$, APN graph states (and even-dimensional $\ket{\Gamma_{\mathrm{inv},m}}$) defeat every Clifford block-product state of block size $b(n)\le cn$ for all sufficiently large even $n$.
-\item \emph{Universal factor-count impossibility:} No APN graph state $\ket{\Gamma_f}$ on \emph{any} even $n=2m$ can be written as $C(\bigotimes_{j=1}^r\ket{\phi_j})$ with $C\in\Clif_n$ and $r\ge 7$ non-empty factors of arbitrary sizes, nor with $r\ge 5$ factors of size $\ge 2$, nor with $r\ge 3$ factors of size $\ge 5$. For even-dimensional AES inversion $\ket{\Gamma_{\mathrm{inv},m}}$, the same $r\le 6$ bound holds for every even $m\ge 8$ ($n\ge 16$, including the literal $16$-qubit AES-$8$-bit S-box graph state) and fails at $m=6$.
+\item \emph{All-$b$ and uniform linear-fraction Clifford block-product exclusions:} For every fixed integer $b\ge 1$, there is a unique sharp zero-gap threshold $n_0(b)=2m_0(b)\ge 2b+2$ such that every APN graph state $\ket{\Gamma_f}$ on $n=2m$ qubits strictly exceeds the global Clifford $b$-block ceiling~\eqref{eq:block-ceil} \textbf{if and only if} $n\ge n_0(b)$ (Table~\ref{tab:thresholds}). Moreover, for every constant $0<c<1/\log_2 7\approx 0.356207$, there exists $N_c$ such that for all even $n\ge N_c$ and \emph{every} block bound $1\le b\le cn$ simultaneously, every APN graph state (and every even-dimensional $\ket{\Gamma_{\mathrm{inv},n/2}}$ with $4\mid n$) strictly exceeds the global Clifford $b$-block ceiling~\eqref{eq:block-ceil}.
+\item \emph{Universal factor-count exclusions:} No APN graph state $\ket{\Gamma_f}$ on \emph{any} even $n=2m$ can be written as $C(\bigotimes_{j=1}^r\ket{\phi_j})$ with $C\in\Clif_n$ and $r\ge 7$ non-empty factors of arbitrary sizes, nor with $r\ge 5$ factors of size $\ge 2$, nor with $r\ge 3$ factors of size $\ge 5$. For even-dimensional field inversion $\ket{\Gamma_{\mathrm{inv},m}}$, the same $r\le 6$ exclusion holds for \textbf{every even $m\ge 6$} ($n\ge 12$, including the $16$-qubit AES field-inversion component at $m=8$); at $m=6$, it follows from the partition-sensitive product inequality~\eqref{eq:exact-partition-ceil} because any $7$-factor partition of $12$ qubits contains a factor of size at least $2$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
 (1) For $f(k)=k^{2^i+1}$ with $\gcd(i,m)=1$ and any $\delta_x\in\F_{2^m}^\times$, $\delta_y\in\F_{2^m}$, expanding $(k+\delta_x)^{2^i+1}+k^{2^i+1}=\delta_y$ in characteristic $2$ and setting $z:=k/\delta_x$ gives $L_i(z):=z^{2^i}+z = \delta_y\delta_x^{-(2^i+1)}+1$. The $\F_2$-linear map $L_i$ has kernel $\F_{2^m}\cap\F_{2^i}=\F_{2^{\gcd(i,m)}}=\F_2=\{0,1\}$ of size $2$, so every affine translate has $0$ or $2$ solutions, proving $\delta(f)=2$~\cite{gold68,nyberg93}. For $k^3$, $\gcd(3,2^m-1)$ is $1$ for odd $m$ and $3$ for even $m$, giving $|\im(k^3)|=2^m$ (odd $m$) or $1+(2^m-1)/3=(2^m+2)/3$ (even $m$).
 
-(2) For $f_{\mathrm{inv}}(k)=k^{2^m-2}$ and fixed $\delta_x\in\F_{2^m}^\times$, the pair $k\in\{0,\delta_x\}$ satisfies $f_{\mathrm{inv}}(k+\delta_x)+f_{\mathrm{inv}}(k)=\delta_x^{-1}$ (contributing $2$ solutions to $\delta_y=\delta_x^{-1}$ and $0$ otherwise). For $k\notin\{0,\delta_x\}$, setting $z:=k/\delta_x\notin\{0,1\}$ turns $(k+\delta_x)^{-1}+k^{-1}=\delta_y$ into $\delta_y=0$ (no solutions) or $z^2+z=c:=(\delta_x\delta_y)^{-1}\in\F_{2^m}^\times$. By additive Artin--Schreier theory over $\F_{2^m}$, $z^2+z=c$ has $2$ solutions (necessarily outside $\{0,1\}$ since $c\neq 0$) when $\Tr_{\F_{2^m}/\F_2}(c)=0$, and $0$ solutions when $\Tr_{\F_{2^m}/\F_2}(c)=1$. Because $\Tr_{\F_{2^m}/\F_2}(1)=m\bmod 2$:
+(2) For $f_{\mathrm{inv}}$ and fixed $\delta_x\in\F_{2^m}^\times$, the pair $k\in\{0,\delta_x\}$ satisfies $f_{\mathrm{inv}}(k+\delta_x)+f_{\mathrm{inv}}(k)=\delta_x^{-1}$ (contributing $2$ solutions to $\delta_y=\delta_x^{-1}$ and $0$ otherwise). For $k\notin\{0,\delta_x\}$, setting $z:=k/\delta_x\notin\{0,1\}$ turns $(k+\delta_x)^{-1}+k^{-1}=\delta_y$ into $\delta_y=0$ (no solutions) or $z^2+z=c:=(\delta_x\delta_y)^{-1}\in\F_{2^m}^\times$. By additive Artin--Schreier theory over $\F_{2^m}$, $z^2+z=c$ has $2$ solutions (necessarily outside $\{0,1\}$ since $c\neq 0$) when $\Tr_{\F_{2^m}/\F_2}(c)=0$, and $0$ solutions when $\Tr_{\F_{2^m}/\F_2}(c)=1$. Because $\Tr_{\F_{2^m}/\F_2}(1)=m\bmod 2$:
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item For odd $m$, $\Tr(1)=1$, so $\delta_y=\delta_x^{-1}$ ($c=1$) receives only the $2$ solutions $\{0,\delta_x\}$, while the $2^{m-1}-1$ nonzero trace-$0$ values of $c$ each give $2$ solutions; hence $s(a)\in\{0,2\}$ everywhere (APN~\cite{nyberg93}).
+\item For odd $m\ge 3$, $\Tr(1)=1$, so $\delta_y=\delta_x^{-1}$ ($c=1$) receives only the $2$ solutions $\{0,\delta_x\}$, while the $2^{m-1}-1$ nonzero trace-$0$ values of $c$ each give $2$ solutions; hence $s(a)\in\{0,2\}$ everywhere (APN~\cite{nyberg93}).
 \item For even $m\ge 2$, $\Tr(1)=0$ and $\F_4\subseteq\F_{2^m}$, so each of the $M-1$ choices of $\delta_x\neq 0$ produces one value $a=(\delta_x^{-1},\delta_x)$ with $s(a)=4$ (the $\F_4$-subspace $\{0,\delta_x,\omega\delta_x,\omega^2\delta_x\}$) and $M/2-2$ values with $s(a)=2$. Summing over all $a\neq 0$ using Theorem~\ref{thm:apn-opt}(1) ($\Eplus(T_{f,a})=64$ at $s=4$ and $8$ at $s=2$) gives
 \begin{align*}
 \Eplus(T_{\mathrm{inv}}) &= M^2 + (M-1)\cdot 16 + (M-1)(M/2-2)\cdot 4 = 3M^2 + 6M - 8,\\
 N_8(T_{\mathrm{inv}}) &= \Eplus(T_{\mathrm{inv}}) + (M-1)\cdot 64 + (M-1)(M/2-2)\cdot 8 = 7M^2 + 50M - 56,
 \end{align*}
-and Theorem~\ref{thm:fid-dichotomy} at $\delta=4$ gives $4\cdot 2^{-m}\le\Fstab\le\frac{64}{15}\cdot 2^{-m}$ (for $m\ge 4$) and $\xi\ge\frac{15}{64}\cdot 2^{n/2}$.
+and Theorem~\ref{thm:fid-dichotomy} at $\delta=4$ gives $4\cdot 2^{-m}\le\Fstab\le\frac{64}{15}\cdot 2^{-m}$ (for even $m\ge 4$) and $\xi\ge\frac{15}{64}\cdot 2^{n/2}$.
 \end{itemize}
 
 (3) An APN graph state on $n=2m$ qubits strictly exceeds~\eqref{eq:block-ceil} iff $R_b(m)<1$, where
@@ -331,18 +337,28 @@ At $m=1$, $M_2=0<2g(b)$, so $R_b(1)>1$. For $2\le m\le b$, $7-6\cdot 2^{-m}\ge 1
 \[
 \frac{R_b(m+1)}{R_b(m)} = \left(1 + \frac{3}{7\cdot 2^m - 6}\right)^{\!b}\left(\frac{2^b+1}{2^{b+1}}\right)^{\!2} \le \frac{22}{19}\cdot\frac{9}{16} = \frac{99}{152} < 1
 \]
-for every $m\ge b+1$. Thus $R_b(m)$ decreases strictly to $0$ on $m\ge b+1$, proving the existence of a unique zero-gap threshold $m_0(b)\ge b+1$ ($n_0(b)=2m_0(b)\ge 2b+2$). For even AES inversion, $u\mapsto 7+50u-56u^2$ has positive derivative $50-112u>0$ on $(0,1/4]$, so $7+50\cdot 2^{-m}-56\cdot 2^{-2m}$ is itself strictly decreasing in $m\ge 2$, yielding automatic zero-gap monotonicity for every $b\ge 1$. Comparing the deficits from $n$ in~\eqref{eq:apn-bounds} and~\eqref{eq:exact-partition-ceil}, an APN graph state beats~\eqref{eq:block-ceil} whenever $\frac{n}{b}(1-\log_2(1+2^{-b}))\ge\log_2 7$, which holds for any $b(n)\le cn$ with $c<1/\log_2 7$ once $n$ is large enough that $1-\log_2(1+2^{-b(n)})>c\log_2 7$ (and identically for even AES inversion since $\log_2(7+50\cdot 2^{-n/2})\to\log_2 7$).
+for every $m\ge b+1$. Thus $R_b(m)$ decreases strictly to $0$ on $m\ge b+1$, yielding a unique zero-gap threshold $m_0(b)\ge b+1$ ($n_0(b)=2m_0(b)\ge 2b+2$). For even field inversion, $u\mapsto 7+50u-56u^2$ has positive derivative $50-112u>0$ on $(0,1/4]$, so $7+50\cdot 2^{-m}-56\cdot 2^{-2m}$ decreases strictly in $m\ge 2$, giving automatic zero-gap monotonicity for every $b\ge 1$.
 
-(4) For any APN graph state, $2^{-M_2(\ket{\Gamma_f})}=(7-6\cdot 2^{-m})2^{-n}<7\cdot 2^{-n}$. Comparing with~\eqref{eq:factor-count-bound} forces $(4/3)^r<7$, whence $r\le 6$ because $4^7=16{,}384>15{,}309=7\cdot 3^7$. Similarly, $b_{\min}\ge 2$ forces $(8/5)^r<7\implies r\le 4$ ($8^5=32{,}768>21{,}875=7\cdot 5^5$), and $b_{\min}\ge 5$ forces $(64/33)^r<7\implies r\le 2$ ($64^3=262{,}144>251{,}559=7\cdot 33^3$). For even AES inversion at $m=8$ ($M=256$), $(7M^2+50M-56)\cdot 3^7 = 471{,}496\cdot 2{,}187 = 1{,}031{,}161{,}752 < 1{,}073{,}741{,}824 = 4^7\cdot 256^2$, and monotonicity of $7+50\cdot 2^{-m}-56\cdot 2^{-2m}$ propagates $r\le 6$ to all even $m\ge 8$, whereas at $m=6$ ($M=64$), $31{,}816\cdot 2{,}187 = 69{,}581{,}592 > 67{,}108{,}864 = 4^7\cdot 64^2$.
+For the uniform linear-fraction bound, fix $0<c<1/\log_2 7$ and set $B_n:=\lfloor cn\rfloor$ (for $n\ge 1/c$, so $B_n\ge 1$). By strict monotonicity of $g$ (Proposition~\ref{prop:block-ceiling}(2)), \emph{every} block size $1\le b\le cn$ satisfies $b\le B_n$ and hence $g(b)\le g(B_n)$. Therefore, uniformly over all $1\le b\le cn$,
+\[
+n\big(1 - g(b)\big) \ge n\big(1 - g(B_n)\big) = \frac{n}{B_n}\Big(1 - \log_2(1 + 2^{-B_n})\Big) \xrightarrow[n\to\infty]{} \frac{1}{c} > \log_2 7.
+\]
+Because both the APN deficit $\log_2(7-6\cdot 2^{-n/2})$ and the even-inversion deficit $\log_2(7+50\cdot 2^{-n/2}-56\cdot 2^{-n})$ converge to $\log_2 7$ as $n\to\infty$, both lie strictly below $n(1-g(B_n))\le n(1-g(b))$ for all sufficiently large even $n$ and all $1\le b\le cn$.
+
+(4) For any APN graph state, $2^n\cdot 2^{-M_2(\ket{\Gamma_f})}=7-6\cdot 2^{-m}<7$. Comparing with~\eqref{eq:factor-count-bound} forces $(4/3)^r<7$, whence $r\le 6$ because $4^7=16{,}384>15{,}309=7\cdot 3^7$. Similarly, $b_{\min}\ge 2$ forces $(8/5)^r<7\implies r\le 4$ ($8^5=32{,}768>21{,}875=7\cdot 5^5$), and $b_{\min}\ge 5$ forces $(64/33)^r<7\implies r\le 2$ ($64^3=262{,}144>251{,}559=7\cdot 33^3$). For even field inversion, at $m=8$ ($M=256$) the coarse bound already excludes $r\ge 7$ since $471{,}496/256^2 < (4/3)^7$ ($471{,}496\cdot 2{,}187=1{,}031{,}161{,}752 < 1{,}073{,}741{,}824=4^7\cdot 256^2$), and monotonicity of $7+50\cdot 2^{-m}-56\cdot 2^{-2m}$ propagates this to all even $m\ge 8$. At $m=6$ ($n=12$), any partition of $12$ qubits into $r=7$ nonempty factors must contain at least one factor of size $b_j\ge 2$ (since $7<12$), contributing $\frac{2}{1+2^{-b_j}}\ge\frac{8}{5}$ to~\eqref{eq:exact-partition-ceil}; thus
+\[
+2^{12}\cdot 2^{-M_2(\ket{\Psi})} \ge \frac{8}{5}\left(\frac{4}{3}\right)^{\!6} = \frac{32{,}768}{3{,}645} > \frac{3{,}977}{512} = \frac{31{,}816}{64^2} = 2^{12}\cdot 2^{-M_2(\ket{\Gamma_{\mathrm{inv},6}})}
+\]
+($32{,}768\cdot 512=16{,}777{,}216 > 14{,}496{,}165=3{,}977\cdot 3{,}645$), ruling out $r=7$. Any factorization into $r>7$ nonempty factors can be grouped into $7$ nonempty factors, so all $r\ge 7$ are excluded for every even $m\ge 6$.
 \end{proof}
 
 \begin{remark}[Even-dimension APN permutations and exhaustive $m=2,3$ verification]
-For odd $m$, both $k^3$ and $k^{2^m-2}$ are APN permutations, simultaneously attaining maximal middle-cut entanglement $\SR=2^{n/2}$ and exact APN optimality in both $M_2$ and $\Fstab$. For even $m$, no APN bijection exists at $m=2$ (exhaustively verified over all $256$ functions $\F_2^2\to\F_2^2$ in \texttt{verify.py}: $192$ APN functions, $0$ APN bijections, exact $\Fstab\in\{9/16,1\}$ across all $307$ affine subspaces of $\F_2^4$); an APN permutation exists at $m=6$~\cite{bdmw10}, while existence for even $m\ge 8$ remains a celebrated open problem~\cite{carlet21}. At $m=3$ ($n=6$), \texttt{verify.py} exhaustively checks all $26{,}387$ affine subspaces of $\F_2^6$, confirming exact $\Fstab=9/32$ for $k^3$ and $k^{-1}$ versus $\Fstab=1/2$ for a single-transposition perturbation of $k^3$ ($\delta=4$) and $\Fstab=49/64$ for $k^7$ ($\delta=6$).
+For odd $m\ge 3$, both $k^3$ and $f_{\mathrm{inv}}$ are APN permutations, simultaneously attaining maximal $(m\mid m)$ register-cut entanglement $\SR=2^{n/2}$ and exact APN optimality in both $M_2$ and $\Fstab$. For even $m$, no APN bijection exists at $m=2$ (exhaustively verified over all $256$ functions $\F_2^2\to\F_2^2$ across all $307$ affine subspaces of $\F_2^4$ in \texttt{verify.py}: $192$ APN functions with $\Fstab=9/16$ and $64$ non-APN functions with $\Fstab=1$, including all $24$ bijections); an APN permutation exists at $m=6$~\cite{bdmw10}, while existence for even $m\ge 8$ remains a celebrated open problem~\cite{carlet21}. At $m=3$ ($n=6$), \texttt{verify.py} exhaustively checks all $26{,}387$ affine subspaces of $\F_2^6$, certifying exact $\Fstab=9/32$ for $k^3$ and $f_{\mathrm{inv}}$ versus exact $\Fstab=1/2$ for a single-transposition perturbation of $k^3$ ($\delta=4$) and exact $\Fstab=49/64$ for $k^7$ ($\delta=6$).
 \end{remark}
 
 \begin{table}[t]
 \centering\small
-\caption{Exact $\Eplus$, $N_8$, and $M_2$ for Gold cube $\ket{\Gamma_{k^3,m}}$ (exact APN for all $m\ge 2$) and AES inversion $\ket{\Gamma_{\mathrm{inv},m}}$ (APN for odd $m$, exact $\F_4$-coset formula~\eqref{eq:aes-even} for even $m$; $m=8$ uses the Rijndael polynomial $x^8+x^4+x^3+x+1$). All entries are verified bit-for-bit in \texttt{verify.py} (with direct $4^n$ Pauli cross-checks at $m=2,3,4$).}\label{tab:apn-values}
+\caption{Exact $\Eplus$, $N_8$, and $M_2$ for Gold cube $\ket{\Gamma_{k^3,m}}$ (exact APN for all $m\ge 2$) and field inversion $\ket{\Gamma_{\mathrm{inv},m}}$ (APN for odd $m$, exact $\F_4$-coset formula~\eqref{eq:aes-even} for even $m$; $m=8$ is the AES field-inversion component over $\F_2[x]/(x^8+x^4+x^3+x+1)$). Every integer entry and every displayed $4$-decimal $M_2$ rounding interval is certified in exact integer arithmetic in \texttt{verify.py} (with direct $4^n$ Pauli cross-checks at $m=2,3,4$).}\label{tab:apn-values}
 \vspace{4pt}
 \begin{tabular}{@{}rrrrrrrrrr@{}}
 \toprule
@@ -362,7 +378,7 @@ $9$ & $18$ & $512$ & $785{,}408$& $1{,}831{,}936$& $15.1951$& $512$ & $785{,}408
 
 \begin{table}[t]
 \centering\small
-\caption{Exact zero-gap qubit thresholds $n_0(b)=2m_0(b)$ above which every APN graph state (all even $n\ge n_0(b)$) and every even-dimensional AES-inversion graph state (all $4\mid n$ with $n\ge n_0^{\mathrm{inv}}(b)$) strictly exceed the global Clifford $b$-block ceiling $n\,g(b)=\frac{n}{b}\log_2((2^b+1)/2)$ across all partitions of block size $\le b$. All thresholds are certified in exact integer arithmetic in \texttt{verify.py}.}\label{tab:thresholds}
+\caption{Exact zero-gap qubit thresholds $n_0(b)=2m_0(b)$ above which every APN graph state (all even $n\ge n_0(b)$) and every even-dimensional field-inversion graph state (all $4\mid n$ with $n\ge n_0^{\mathrm{inv}}(b)$) strictly exceed the global Clifford $b$-block ceiling $n\,g(b)=\frac{n}{b}\log_2((2^b+1)/2)$ across all partitions of block size $\le b$. Every displayed $4$-decimal $g(b)$ rounding interval and every integer threshold is certified in exact integer arithmetic in \texttt{verify.py}.}\label{tab:thresholds}
 \vspace{4pt}
 \begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
@@ -370,25 +386,25 @@ Block size $b$ & $1$ & $2$ & $3$ & $4$ & $5$ & $8$ & $10$ & $20$ & $50$ & $100$ 
 \midrule
 Ceiling $g(b)$ & $0.5850$ & $0.6610$ & $0.7233$ & $0.7719$ & $0.8089$ & $0.8757$ & $0.9001$ & $0.9500$ & $0.9800$ & $0.9900$ \\
 APN threshold $n_0(b)$ & $8$ & $10$ & $12$ & $14$ & $16$ & $24$ & $30$ & $58$ & $142$ & $282$ \\
-Even-AES $n_0^{\mathrm{inv}}(b)$ & $8$ & $12$ & $12$ & $16$ & $16$ & $24$ & $32$ & $60$ & $144$ & $284$ \\
+Even-inv $n_0^{\mathrm{inv}}(b)$ & $8$ & $12$ & $12$ & $16$ & $16$ & $24$ & $32$ & $60$ & $144$ & $284$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Zero-Gap \texorpdfstring{All-$n$}{All-n} Carry-Automaton Certificates on Multiplication-Graph States}\label{sec:carry}
 
-We now turn to arithmetic states outside finite-field algebra, where differential uniformity is exponential and no closed-form Sidon bound applies. Fix an odd integer $r_0\ge 3$ and set $c:=\lceil\log_2 r_0\rceil$ (so $2^{c-1}<r_0<2^c$). For every $m\ge 1$, the integer $r_0 k$ fits in $m+c$ bits for all $0\le k<2^m$, defining the $n$-qubit ($n:=2m+c$) \emph{periodic multiplication-graph state}
+We now turn to arithmetic states outside finite-field algebra, where differential uniformity is exponential and Sidon bounds become vacuous. Fix an odd integer $r_0\ge 3$ and set $c:=\lceil\log_2 r_0\rceil$ (so $2^{c-1}<r_0<2^c$). For every integer $m\ge 0$, the integer $r_0 k$ fits in $m+c$ bits for all $0\le k<2^m$, defining the $n$-qubit ($n:=2m+c$) \emph{periodic multiplication-graph state}
 \begin{equation}\label{eq:mul-graph}
 \ket{\Gamma_{r_0,m}} := \ket{T_{r_0,m}} = 2^{-m/2}\sum_{k=0}^{2^m-1}\ket{r_0 k}_{m+c}\ket{k}_m
 = 2^{-m/2}\sum_{k=0}^{2^m-1}\ket{(r_0 2^m + 1)k}_n,
 \end{equation}
-where $T_{r_0,m}:=\{(r_0 k, k) : 0\le k<2^m\}\subseteq\F_2^{m+c}\times\F_2^m\cong\F_2^n$. Notice two immediate properties:
+where $T_{r_0,m}:=\{(r_0 k, k) : 0\le k<2^m\}\subseteq\F_2^{m+c}\times\F_2^m\cong\F_2^n$ (at $m=0$, $T_{r_0,0}=\{(0,0)\}$ is the singleton graph on $c$ qubits with $\Eplus=N_8=1$). Notice two key properties:
 \begin{enumerate}\setlength{\itemsep}{1pt}
-\item Because $k\mapsto r_0 k$ is injective on $\{0,\dots,2^m-1\}$, \eqref{eq:mul-graph} is already a Schmidt decomposition across the $(m+c\mid m)$ cut, with exact maximal Schmidt rank $\SR(\ket{\Gamma_{r_0,m}})=2^m=2^{(n-c)/2}$ and entanglement entropy $S_{\mathrm{vN}}=m=(n-c)/2$ bits; moreover, for fixed odd $r_0$, $\ket{\Gamma_{r_0,m}}$ is prepared from $\ket{0^{m+c}}\ket{+^m}$ by a single $O(m)$-gate ripple-carry constant-multiplier circuit.
-\item Unlike APN maps, $k\mapsto r_0 k$ has huge differential uniformity $\delta=\Omega(2^m)$ (for instance, flipping the least significant bit of $k$ shifts $r_0 k$ by $r_0$ with zero carry for all even $k$ whose low bits do not overflow, producing $\Omega(2^m)$ identical XOR differences), rendering Theorem~\ref{thm:fid-dichotomy} vacuous. Note also that pairing with $\ket{k}_m$ is essential: for the unpaired set $\{r_0 k : 0\le k<2^m\}\subseteq\F_2^{m+c}$ ($r_0=3, c=2$), Cauchy--Schwarz over $\F_2^{m+2}$ forces $\Eplus\ge 2^{4m}/2^{m+2}=8^m/4$, whereas pairing with $\ket{k}_m$ cuts the growth rate strictly below $8^m$.
+\item Because $k\mapsto r_0 k$ is injective on $\{0,\dots,2^m-1\}$, \eqref{eq:mul-graph} is already an exact Schmidt decomposition across the $(m+c)\mid m$ \emph{output/input register cut}, with maximal Schmidt rank $\SR(\ket{\Gamma_{r_0,m}})=2^m=2^{(n-c)/2}$ and entanglement entropy $S_{\mathrm{vN}}=m=(n-c)/2$ bits across that cut. (Note that for $c\ge 2$ the balanced middle cut has smaller side $\lfloor n/2\rfloor=m+\lfloor c/2\rfloor>m$, and a bit-interleaved qubit ordering admits a bounded-carry-memory MPS of bond dimension $\le r_0$; thus the $\SR=2^m$ obstruction applies specifically to exact MPS representations in the $(m+c)\mid m$ output/input register ordering.) Moreover, for fixed odd $r_0$, $\ket{\Gamma_{r_0,m}}$ is prepared from $\ket{0^{m+c}}\ket{+^m}$ by a single $O(m)$-gate ripple-carry constant-multiplier circuit.
+\item Unlike APN maps, $k\mapsto r_0 k$ has exponential differential uniformity: for every $m\ge c$, whenever $k\equiv 0\pmod{2^c}$ ($0\le k<2^m$), the bottom $c$ bits of $r_0 k$ are all zero and $r_0<2^c$, so $r_0(k+1)=r_0 k+r_0$ incurs zero carry into bits $\ge c$ and hence $r_0(k\oplus 1)\oplus r_0 k=r_0$ for all $2^{m-c}$ such $k$ together with their involution partners $k+1$, giving $s(r_0,1)\ge 2^{m-c+1}=\Omega(2^m)$ and rendering Theorem~\ref{thm:fid-dichotomy} vacuous. Note also that pairing with $\ket{k}_m$ is essential: for the unpaired set $\{r_0 k : 0\le k<2^m\}\subseteq\F_2^{m+c}$ ($r_0=3, c=2$), Cauchy--Schwarz over $\F_2^{m+2}$ forces $\Eplus\ge 2^{4m}/2^{m+2}=8^m/4$, whereas pairing with $\ket{k}_m$ cuts the growth rate strictly below $8^m$.
 \end{enumerate}
 
-To analyze $\Eplus(T_{r_0,m})$ and $N_8(T_{r_0,m})$ for \emph{all} $m\ge 1$ simultaneously, we track the least-significant-bit-first multiplication carries by exact symmetry-lumped finite-state automata.
+To analyze $\Eplus(T_{r_0,m})$ and $N_8(T_{r_0,m})$ for \emph{all} $m\ge 0$ simultaneously, we track the least-significant-bit-first multiplication carries by exact symmetry-lumped finite-state automata.
 
 \begin{theorem}[Exact $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices]\label{thm:carry-automata}
 Fix any odd integer $r_0\ge 3$.
@@ -407,14 +423,14 @@ N_8(T_{r_0,m}) = e_0^\top C_{r_0}^m e_{\mathrm{end}}^{(8)} \qquad \text{for ever
 \begin{proof}
 First, if $0\le c\le r_0-1$ and $b\in\{0,1\}$, then $0\le c+r_0 b\le 2r_0-1$, so $0\le\lfloor(c+r_0 b)/2\rfloor\le r_0-1$; hence all carries remain inside $\{0,\dots,r_0-1\}$ inductively from $c=0$.
 
-For~(1), expand each $k_j=\sum_{t=0}^{m-1}b_{j,t}2^t$ ($1\le j\le 4$) from LSB ($t=0$) to MSB ($t=m-1$). The condition $k_1\oplus k_2\oplus k_3\oplus k_4=0$ holds iff $\bigoplus_{j=1}^4 b_{j,t}=0$ at every $t<m$. The condition $\bigoplus_{j=1}^4 (r_0 k_j)=0$ holds at bit positions $t=0,\dots,m-1$ iff $\bigoplus_{j=1}^4 o_{j,t}=0$; after bit $m-1$, no further input bits enter, so the remaining high bits ($t\ge m$) of $r_0 k_j$ equal the binary expansion of the final carry $c_{j,m}$, whose bitwise XOR vanishes iff $c_{1,m}\oplus c_{2,m}\oplus c_{3,m}\oplus c_{4,m}=0$. Thus the unreduced transition matrix $\tilde{B}$ on $\mathcal{S}_4$ satisfies $\Eplus(T_{r_0,m})=(\tilde{B}^m \tilde{e}_{\mathrm{end}})_{(0,0,0,0)}$. Because $\tilde{B}_{\sigma(u),\sigma(w)}=\tilde{B}_{u,w}$ and $\tilde{e}_{\mathrm{end}}(\sigma(u))=\tilde{e}_{\mathrm{end}}(u)$ for every $\sigma\in S_4$, the orbit-lumped sum $B_{[u],[w]}:=\sum_{w'\in[w]}\tilde{B}_{u,w'}$ is independent of the representative $u\in[u]$ (exact lumpability), giving $(B^m e_{\mathrm{end}})_{[u]}=(\tilde{B}^m\tilde{e}_{\mathrm{end}})_u$ by induction on $m$. Restricting to orbits reachable from the singleton orbit $[(0,0,0,0)]$ proves~\eqref{eq:energy-transfer}.
+For~(1), at $m=0$ both sides of~\eqref{eq:energy-transfer} equal $1$. For $m\ge 1$, expand each $k_j=\sum_{t=0}^{m-1}b_{j,t}2^t$ ($1\le j\le 4$) from LSB ($t=0$) to MSB ($t=m-1$). The condition $k_1\oplus k_2\oplus k_3\oplus k_4=0$ holds iff $\bigoplus_{j=1}^4 b_{j,t}=0$ at every $t<m$. The condition $\bigoplus_{j=1}^4 (r_0 k_j)=0$ holds at bit positions $t=0,\dots,m-1$ iff $\bigoplus_{j=1}^4 o_{j,t}=0$; after bit $m-1$, no further input bits enter, so the remaining high bits ($t\ge m$) of $r_0 k_j$ equal the binary expansion of the final carry $c_{j,m}$, whose bitwise XOR vanishes iff $c_{1,m}\oplus c_{2,m}\oplus c_{3,m}\oplus c_{4,m}=0$. Thus the unreduced transition matrix $\tilde{B}$ on $\mathcal{S}_4$ satisfies $\Eplus(T_{r_0,m})=(\tilde{B}^m \tilde{e}_{\mathrm{end}})_{(0,0,0,0)}$. Because $\tilde{B}_{\sigma(u),\sigma(w)}=\tilde{B}_{u,w}$ and $\tilde{e}_{\mathrm{end}}(\sigma(u))=\tilde{e}_{\mathrm{end}}(u)$ for every $\sigma\in S_4$, the orbit-lumped sum $B_{[u],[w]}:=\sum_{w'\in[w]}\tilde{B}_{u,w'}$ is independent of the representative $u\in[u]$ (exact lumpability), giving $(B^m e_{\mathrm{end}})_{[u]}=(\tilde{B}^m\tilde{e}_{\mathrm{end}})_u$ by induction on $m$. Restricting to orbits reachable from the singleton orbit $[(0,0,0,0)]$ proves~\eqref{eq:energy-transfer}.
 
 For~(2), by Proposition~\ref{prop:gowers-u3}, $N_8(T_{r_0,m})$ counts $8$-tuples $(k_\omega)_{\omega\in\F_2^3}$ whose input bit planes $b_{\cdot,t}$ ($t<m$) and output bit planes of $(r_0 k_\omega)_\omega$ ($t<m+c$) all belong to $\RM(1,3)$. As above, bits $t<m$ are checked step by step via $o_{\cdot,t}\in\RM(1,3)$ and bits $t\ge m$ equal the bit planes of the final carry tuple $(c_{\omega,m})_\omega$, checked by $e_{\mathrm{end}}^{(8)}$. Because precomposing any affine linear function $\ell\colon\F_2^3\to\F_2$ with an affine bijection $g\in\AGL(3,2)$ yields an affine linear function $\ell\circ g\in\RM(1,3)$, $\AGL(3,2)$ preserves $\RM(1,3)$ and acts by exact automorphisms of the transition multigraph and terminal vector; exact orbit lumpability then proves~\eqref{eq:m2-transfer}.
 \end{proof}
 
 To bound $e_0^\top A^m e_{\mathrm{end}}$ for \emph{every} $m\ge 0$ without relying on floating-point eigenvalue computations, we use exact integer Neumann-series certificates.
 
-\begin{lemma}[Zero-float integer Neumann-series certificate]\label{lem:neumann}
+\begin{lemma}[Exact integer Neumann-series certificate]\label{lem:neumann}
 Let $A\in\Z_{\ge 0}^{N\times N}$, $e_{\mathrm{end}}\in\{0,1\}^N$, and let $p,q,S_0\in\Z_{>0}$. If an explicit integer vector $v\in\Z_{>0}^N$ satisfies both exact integer inequalities
 \begin{equation}\label{eq:neumann-ineq}
 v_i \ge S_0\,e_{\mathrm{end},i} \quad\text{and}\quad q\,(Av)_i \le p\,v_i \qquad \text{for all } 0\le i < N,
@@ -438,9 +454,9 @@ Evaluating at $i=0$ proves~\eqref{eq:neumann-bound}.
 Combining Theorem~\ref{thm:carry-automata}, Lemma~\ref{lem:neumann}, Proposition~\ref{prop:block-ceiling}, and Proposition~\ref{prop:energy-extent} with zero-gap exact bigint sweeps yields our all-$n$ carry-automaton theorem.
 
 \begin{theorem}[Zero-gap all-$n$ extent and Clifford block-product impossibility on $\ket{\Gamma_{r_0,m}}$]\label{thm:carry-certs}
-For every $r_0\in\{3,5,7,11,13\}$ ($c=\lceil\log_2 r_0\rceil$, $n=2m+c$), the $S_4$-reduced matrices $B_{r_0}$ ($11,42,104,361,592$ states) and $\AGL(3,2)$-reduced matrices $C_{r_0}$ ($12,55,145,595,1{,}128$ states) admit explicit pure-integer Neumann-series certificates~\eqref{eq:neumann-ineq} (scale $S_0=10^6$, constructed and verified in $100\%$ zero-float integer arithmetic in \texttt{verify.py}), establishing simultaneously for \textbf{all} $m\ge 1$ to $\infty$:
+For every $r_0\in\{3,5,7,11,13\}$ ($c=\lceil\log_2 r_0\rceil$, $n=2m+c$), the $S_4$-reduced matrices $B_{r_0}$ ($11,42,104,361,592$ states) and $\AGL(3,2)$-reduced matrices $C_{r_0}$ ($12,55,145,595,1{,}128$ states) admit explicit pure-integer certificate vectors satisfying~\eqref{eq:neumann-ineq} at scale $S_0=10^6$ (Table~\ref{tab:carry-certs}, independently certified in exact integer arithmetic in \texttt{verify.py}), establishing simultaneously for \textbf{all} $m\ge 1$ to $\infty$:
 \begin{enumerate}\setlength{\itemsep}{2pt}
-\item \emph{Maximal middle-cut entanglement:} $\SR(\ket{\Gamma_{r_0,m}})=2^m=2^{(n-c)/2}$ and $S_{\mathrm{vN}}=m=(n-c)/2$ bits.
+\item \emph{Maximal $(m+c)\mid m$ register-cut entanglement:} Across the $(m+c)\mid m$ output/input register cut, $\SR(\ket{\Gamma_{r_0,m}})=2^m=2^{(n-c)/2}$ and $S_{\mathrm{vN}}=m=(n-c)/2$ bits.
 \item \emph{All-$n$ exponential stabilizer extent:} Applying Proposition~\ref{prop:energy-extent} to $\Eplus(T_{r_0,m})\le K_B\mu_B^m$ yields $\xi(\ket{\Gamma_{r_0,m}})\ge K_B^{-1/3}(8/\mu_B)^{m/3}=\Omega(2^{\alpha_{r_0} n})$ for all $m\ge 1$, with certified exponents $\alpha_{r_0}>0.08150$ ($r_0=3$), $0.09009$ ($r_0=5$), $0.09674$ ($r_0=7$), $0.10358$ ($r_0=11$), and $0.10590$ ($r_0=13$).
 \item \emph{Zero-gap all-$n$ global Clifford block-product impossibility:} For any block size $b\in\{1,2\}$, $\ket{\Gamma_{r_0,m}}$ strictly exceeds the global Clifford $b$-block ceiling~\eqref{eq:block-ceil} (across all $C\in\Clif_n$ and all partitions into blocks of size $\le b$) iff the exact integer inequality
 \begin{equation}\label{eq:exact-int-block}
@@ -448,7 +464,7 @@ N_8(T_{r_0,m})^b\,(2^b+1)^{2m+c} \;<\; 2^{(4b+2)m+c}
 \end{equation}
 holds. Whenever $\mu_C<\tau_b$ ($\tau_1:=64/9$, $\tau_2:=32/5$), the certified sufficient condition $(K_C\mu_C^m)^b(2^b+1)^{2m+c}<2^{(4b+2)m+c}$ propagates automatically from its first valid index $m_0^{\mathrm{cert}}$ to every $m\ge m_0^{\mathrm{cert}}$; verifying~\eqref{eq:exact-int-block} on every $m\in\{m_{\mathrm{ex}},\dots,m_0^{\mathrm{cert}}\}$ by exact bigint matrix-vector iteration eliminates all finite gaps and proves unconditionally:
 \begin{itemize}\setlength{\itemsep}{1pt}
-\item \emph{$b=1$ impossibility:} $\ket{\Gamma_{7,m}}$ beats all global Clifford $1$-qubit product states for \textbf{every $m\ge 29$} ($n=2m+3\ge 61$ to $\infty$; exact sweep $29\dots 204$, certified $\ge 204$). Likewise $\ket{\Gamma_{11,m}}$ beats $b=1$ for every $m\ge 14$ ($n\ge 32$) and $\ket{\Gamma_{13,m}}$ for every $m\ge 15$ ($n\ge 34$).
+\item \emph{$b=1$ impossibility:} $\ket{\Gamma_{7,m}}$ beats all global Clifford $1$-qubit product states for \textbf{every $m\ge 29$} ($n=2m+3\ge 61$ to $\infty$; exact sweep $29\dots 204$, certified $\ge 204$). Likewise $\ket{\Gamma_{11,m}}$ beats $b=1$ for every $m\ge 14$ ($n\ge 32$; certified $\ge 76$) and $\ket{\Gamma_{13,m}}$ for every $m\ge 15$ ($n\ge 34$; certified $\ge 75$).
 \item \emph{$b\le 2$ impossibility:} $\ket{\Gamma_{11,m}}$ beats all global Clifford block-product states of block size $\le 2$ for \textbf{every $m\ge 94$} ($n=2m+4\ge 192$ to $\infty$; exact sweep $94\dots 1{,}123$, certified $\ge 1{,}123$), and $\ket{\Gamma_{13,m}}$ beats $b\le 2$ for \textbf{every $m\ge 75$} ($n=2m+4\ge 154$ to $\infty$; exact sweep $75\dots 583$, certified $\ge 583$).
 \end{itemize}
 \end{enumerate}
@@ -466,13 +482,17 @@ K_C^b\left(\frac{2^b+1}{2}\right)^{\!c} < \left(\frac{\tau_b}{\mu_C}\right)^{\!b
 \tau_b := 16\left(\frac{2}{2^b+1}\right)^{\!2/b}
 \quad\big(\tau_1 = 64/9,\;\tau_2 = 32/5\big).
 \]
-Because $\mu_C<\tau_b$, the right-hand side increases strictly with $m$, so satisfaction at $m=m_0^{\mathrm{cert}}$ implies~\eqref{eq:exact-int-block} for every $m\ge m_0^{\mathrm{cert}}$. All ten integer Neumann-series vectors~\eqref{eq:neumann-ineq} (constructed via pure-integer fixed-point Neumann iteration $v^{(t+1)}=\lfloor q A v^{(t)}/p\rfloor$ with $S_0=10^6$), all exact rational exponent brackets in Table~\ref{tab:carry-certs}, all brute-force cross-checks ($m=1\dots 5$ for $B_{r_0}$, $m=1\dots 4$ for $C_{r_0}$, and direct $4^n$ Pauli sums for $\ket{\Gamma_{3,1}},\ket{\Gamma_{3,2}}$), and all zero-gap exact bigint sweeps up to $m_0^{\mathrm{cert}}$ are independently executed and certified in \texttt{verify.py}.
+Because $\mu_C<\tau_b$, the right-hand side increases strictly with $m$, so satisfaction at $m=m_0^{\mathrm{cert}}$ implies~\eqref{eq:exact-int-block} for every $m\ge m_0^{\mathrm{cert}}$. In \texttt{verify.py}, each certificate vector $v$ is discovered by the pure-integer sum-of-iterates Neumann truncation
+\[
+u_0 := S_0\mathbf{1}, \qquad u_{t+1} := \lfloor q A u_t / p \rfloor \quad (0\le t < K_{\max}), \qquad v := \sum_{t=0}^{T} u_t,
+\]
+with $S_0=10^6$ and iteration cap $K_{\max}=8{,}000$, stopping at the first $T\le K_{\max}$ with $u_T=0$. Regardless of the discovery heuristic used to produce $v$, Lemma~\ref{lem:neumann} certifies~\eqref{eq:neumann-bound} unconditionally once both coordinate inequalities in~\eqref{eq:neumann-ineq} are independently verified in exact integer arithmetic. All ten exact certificate numerators $v_0$ ($K=v_0/10^6$), all displayed rounding intervals and truncated exponent brackets in Table~\ref{tab:carry-certs}, all brute-force cross-checks ($m=0\dots 5$ for $B_{r_0}$, $m=0\dots 4$ for $C_{r_0}$, and direct $4^n$ Pauli sums for $\ket{\Gamma_{3,0}},\ket{\Gamma_{3,1}},\ket{\Gamma_{3,2}}$), and all zero-gap exact bigint sweeps up to $m_0^{\mathrm{cert}}$ are executed and certified in \texttt{verify.py}.
 \end{proof}
 
 \begin{table}[t]
 \centering\footnotesize
-\setlength{\tabcolsep}{3.6pt}
-\caption{Summary of exact zero-float integer Neumann-series certificates ($S_0=10^6$) and zero-gap all-$n$ impossibility sweeps for $\ket{\Gamma_{r_0,m}}$ ($n=2m+c$, $c=\lceil\log_2 r_0\rceil$), reproduced bit-for-bit in \texttt{verify.py}. All lower-bound exponents ($\alpha_{r_0}$ for $\xi\ge\Omega(2^{\alpha_{r_0}n})$ and $M_2/n$ LB) are strictly truncated and certified in exact integer arithmetic.}\label{tab:carry-certs}
+\setlength{\tabcolsep}{3.4pt}
+\caption{Summary of exact integer Neumann-series certificates ($S_0=10^6$, $K=v_0/10^6$) and zero-gap all-$n$ impossibility sweeps for $\ket{\Gamma_{r_0,m}}$ ($n=2m+c$, $c=\lceil\log_2 r_0\rceil$), certified in \texttt{verify.py}. Exact integer numerators $v_0$ are $(420{,}914{,}616;\,244{,}629{,}167;\,328{,}451{,}772;\,284{,}827{,}154;\,642{,}350{,}073)$ for $B_{3,5,7,11,13}$ and $(435{,}171{,}222;\,1{,}532{,}832{,}910;\,595{,}777{,}796;\,1{,}063{,}285{,}555;\,1{,}553{,}809{,}249)$ for $C_{3,5,7,11,13}$; all lower-bound exponents ($\alpha_{r_0}$ and $M_2/n$) are strictly truncated and certified in exact integer arithmetic.}\label{tab:carry-certs}
 \vspace{4pt}
 \begin{tabular}{@{}rrrrrrrrrrl@{}}
 \toprule
@@ -487,25 +507,30 @@ $13$ & $4$ & $592$ & $103/20$ & $642.35$ & $0.10590$ & $1{,}128$ & $63/10$  & $1
 \end{tabular}
 \end{table}
 
-\section{The State-Complexity Meta-Barrier, Attribution, and Scope}\label{sec:meta-barrier}
+\section{State-Complexity Implications, Attribution, and Scope}\label{sec:meta-barrier}
 
-Theorems~\ref{thm:apn-opt}--\ref{thm:carry-certs} sharpen a structural obstruction against naive resource-based separation strategies for $\mathrm{BPP}$ versus $\mathrm{BQP}$, which we call the \emph{state-complexity meta-barrier}. Both our APN-optimal states ($\ket{\Gamma_{k^3,m}}$ and odd-dimensional $\ket{\Gamma_{\mathrm{inv},m}}$, as well as even-dimensional $\ket{\Gamma_{\mathrm{inv},m}}$) and our carry-multiplier states ($\ket{\Gamma_{13,m}}$) simultaneously defeat three leading classical state-representation paradigms:
+The explicit families analyzed in Theorems~\ref{thm:apn-opt}--\ref{thm:carry-certs} illustrate an important limitation of state-resource lower bounds in quantum complexity theory. Consider three concrete families equipped with uniform polynomial-size classical reversible circuits:
 \begin{itemize}\setlength{\itemsep}{2pt}
-\item \emph{Matrix product states:} exact middle-cut Schmidt rank $2^{n/2}$ (or $(2^{n/2}+2)/3$ for even-$m$ $k^3$, and $2^{(n-c)/2}$ for $\ket{\Gamma_{r_0,m}}$) with linear entanglement entropy $S_{\mathrm{vN}}=\Theta(n)$.
-\item \emph{Stabilizer-extent decompositions:} exponential stabilizer extent $\xi\ge\frac{4}{9}\cdot 2^{n/2}$ (APN), $\xi\ge\frac{15}{64}\cdot 2^{n/2}$ (even AES inversion), and $\xi\ge\Omega(2^{0.10590 n})$ ($\ket{\Gamma_{13,m}}$).
-\item \emph{Clifford-dressed block-product states:} stabilizer R\'enyi-$2$ magic beating every $b\le c n$ ($c<1/\log_2 7$) block-product ceiling and every $r\ge 7$ Clifford factorization (APN), or every $b\le 2$ Clifford block-product for all $n\ge 154$ ($\ket{\Gamma_{13,m}}$).
+\item \emph{APN-optimal finite-field graph states} ($\ket{\Gamma_{k^3,m}}$ for all $m\ge 2$ and odd-dimensional field inversion $\ket{\Gamma_{\mathrm{inv},m}}$, over $\F_2[x]/(p_m(x))$ with an explicit degree-$m$ irreducible polynomial $p_m$): exact register-cut Schmidt rank $2^{n/2}$ (for odd $m$) or $(2^{n/2}+2)/3$ (for even-$m$ $k^3$), exact stabilizer fidelity $\frac{9}{4}\cdot 2^{-n/2}$ and extent $\xi\ge\frac{4}{9}\cdot 2^{n/2}$, and exact finite-size APN-optimal magic $M_2=n-\log_2(7-6\cdot 2^{-n/2})=n-\log_2 7+o(1)$ defeating every Clifford block-product ceiling with $1\le b\le cn$ ($c<1/\log_2 7$) and every $r\ge 7$ Clifford factorization.
+\item \emph{Even-dimensional field-inversion graph states} ($\ket{\Gamma_{\mathrm{inv},m}}$ for even $m\ge 6$, including the $16$-qubit AES field-inversion component at $m=8$): exact $(m\mid m)$ register-cut Schmidt rank $2^{n/2}$, $\xi\ge\frac{15}{64}\cdot 2^{n/2}$, and near-APN magic $M_2=n-\log_2(7+50\cdot 2^{-n/2}-56\cdot 2^{-n})=n-\log_2 7+o(1)$ defeating the same linear-fraction block ceilings and all $r\ge 7$ Clifford factorizations.
+\item \emph{Fixed-multiplier graph states} ($\ket{\Gamma_{13,m}}$, prepared by a single $O(m)$-gate ripple-carry constant multiplier): exact Schmidt rank $2^m=2^{(n-4)/2}$ across the $(m+4)\mid m$ output/input register cut, exponential stabilizer extent $\xi\ge\Omega(2^{0.10590 n})$, and zero-gap $b\le 2$ Clifford block-product impossibility for all $m\ge 75$ ($n\ge 154$).
 \end{itemize}
-Yet \emph{every one} of these states is prepared by an elementary polynomial-size classical reversible circuit acting on $\ket{0\dots 0}\ket{+\dots +}$ (a single $\F_{2^m}$ multiplication for $k^3$, $O(m)$ squarings and multiplications for $k^{2^m-2}$, or a single linear-depth ripple-carry multiplier for $r_0 k$). Consequently, sampling their computational-basis output distributions is trivially in $\mathrm{BPP}$ (uniformly sample $k$ and evaluate $f(k)$ classically), and even when $\ket{\Gamma_{\mathrm{inv},m}}$ appears as an intermediate state inside a phase-shifted hidden-shift circuit, white-box algebraic compilation can bypass tracking the high-magic midpoint state altogether. The moral is crisp: \emph{no intermediate-state quantum resource lower bound---even one pushing entanglement, stabilizer extent, and stabilizer R\'enyi-$2$ magic simultaneously to the theoretical APN optimum $M_2=n-\log_2 7$---can by itself separate ordinary $\mathrm{BPP}$ from $\mathrm{BQP}$.} Any unconditional separation proof must lower-bound the global input-to-output computational map rather than static complexity metrics of intermediate quantum states.
+Each of these explicit families is prepared from $\ket{0\dots 0}\ket{+\dots +}$ by a uniform polynomial-size classical reversible circuit (given $p_m$, $\F_{2^m}$ squaring is a CNOT network and multiplication uses $O(m^2)$ Toffoli gates, so $k^3$ takes $O(m^2)$ gates and $f_{\mathrm{inv}}$ takes $O(m^3)$ gates; $r_0 k$ takes $O(m)$ gates), and its computational-basis measurement distribution is trivially samplable in $\mathrm{BPP}$ by drawing $k\in\F_2^m$ uniformly at random and computing $f(k)$ classically. These explicit families therefore demonstrate that large register-cut Schmidt rank (in the output/input ordering), exponential stabilizer extent, and large stabilizer R\'enyi-$2$ entropy (up to the exact finite-size Sidon/APN ceiling $n-\log_2(7-6\cdot 2^{-n/2})$) can coexist with efficient classical computational-basis sampling; these state-resource lower bounds alone do not imply classical sampling hardness or separate ordinary $\mathrm{BPP}$ from $\mathrm{BQP}$.
 
 \paragraph{Scope, prior-work attribution, and non-claims.}
 \begin{enumerate}\setlength{\itemsep}{2pt}
-\item \textbf{Attribution of prior results.} The definition of stabilizer R\'enyi-$2$ entropy $M_2$, its Clifford invariance and additivity, and the single-state Weyl--Heisenberg upper bound $M_2(\ket{\phi})\le\log_2((2^b+1)/2)$ are due to Leone, Oliviero, and Hamma~\cite{loh22}. Connections between stabilizer testing, $M_2$, Bell difference sampling, MPS stabilizer entropies, and pseudorandomness are due to Gross, Nezami, and Walter~\cite{gnw21}, Haug and Piroli~\cite{hp23}, and Grewal, Iyer, Kretschmer, and Liang~\cite{gikl23,gikl24}. Stabilizer extent $\xi$, convex duality $\xi\ge 1/\Fstab$, and $\xi(\ket{\mathrm{CCZ}})=16/9$ are due to Bravyi et~al.~\cite{bbccgh19} (with further exact multi-controlled and overlapping-$\mathrm{CCZ}$ analyses in~\cite{fredriksen26}). The affine-quadratic characterization of $\Stab_n$ is due to Dehaene and De~Moor~\cite{ddm03}. Differential uniformity, APN functions, Gold power maps, the odd/even inversion dichotomy, and the dimension-$6$ APN permutation are due to Gold~\cite{gold68}, Nyberg~\cite{nyberg93}, and Browning, Dillon, McQuistan, and Wolfe~\cite{bdmw10} (see the monograph of Carlet~\cite{carlet21}).
-\item \textbf{New contributions of this paper.} The unified Gowers-$U^3$/$\RM(1,3)$ subset-state formulation and $O(\Eplus(T))$ complexity analysis (Proposition~\ref{prop:gowers-u3}), the partition-agnostic strict-convexity Clifford block ceiling and universal factor-count lower bound (Proposition~\ref{prop:block-ceiling}), the universal additive-energy stabilizer-extent bound (Proposition~\ref{prop:energy-extent}), the exact APN-optimality characterization of $M_2(\ket{\Gamma_f})$ (Theorem~\ref{thm:apn-opt}), the sharp APN stabilizer-fidelity dichotomy $\frac{9}{4}\cdot 2^{-m}$ vs.\ $4\cdot 2^{-m}$ and near-tight extent bounds (Theorem~\ref{thm:fid-dichotomy}), the even-dimensional AES-inversion $\F_4$-coset formulas and zero-gap all-$b$/linear-fraction/factor-count Clifford impossibility bounds (Theorem~\ref{thm:families-ceilings}), and the $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices with $100\%$ zero-float integer Neumann-series certificates and zero-gap all-$n$ sweeps for $\ket{\Gamma_{r_0,m}}$ (Theorems~\ref{thm:carry-automata}--\ref{thm:carry-certs}).
-\item \textbf{Explicit non-claims.} Ordinary $\mathrm{BPP}$ versus $\mathrm{BQP}$ remains strictly open. Nothing in this paper asserts unconditional classical simulation or circuit lower bounds, nor resolves the existence of APN permutations in even dimensions $m\ge 8$. This is an informal AI-assisted mathematical preprint accompanied by a self-contained $100\%$ zero-float pure-Python verification script (\texttt{verify.py}); it has not been formalized in Lean and has not undergone external human peer review.
+\item \textbf{Attribution of prior results.} The definition of stabilizer R\'enyi-$2$ entropy $M_2$, its Clifford invariance and additivity, and the single-state Weyl--Heisenberg upper bound $M_2(\ket{\phi})\le\log_2((2^b+1)/2)$ are due to Leone, Oliviero, and Hamma~\cite{loh22}. The general quantum-state Gowers-$U^3$ fourth-moment identity is due to Arunachalam and Dutt~\cite[Lemma~3.3]{ad24}. The subset-state intersection-energy formula $N_8(T)=\sum_a\Eplus(T\cap(T\oplus a))$, the exact Sidon extremality theorem $M_2(\ket{T})\le 2m-\log_2(7-6\cdot 2^{-m})$ for arbitrary cardinality-$2^m$ subsets, and the explicit finite-field cube graph example are due to Liu and Xu~\cite[Theorem~1, eqs.~(10), (40), (42)--(46)]{lx26}; the equivalence between APN functions and Sidon graphs is classical (Carlet~\cite[Definition~80, pp.~420--421]{carlet21}). Connections between stabilizer testing, $M_2$, Bell difference sampling, MPS stabilizer-entropy algorithms, nonstabilizerness monotones, and pseudorandomness are due to Gross, Nezami, and Walter~\cite{gnw21}, Haug and Piroli~\cite{hp23mps,hp23}, and Grewal, Iyer, Kretschmer, and Liang~\cite{gikl23,gikl24}. Stabilizer extent $\xi$, convex duality $\xi\ge 1/\Fstab$, and $\xi(\ket{\mathrm{CCZ}})=16/9$ are due to Bravyi et~al.~\cite[eq.~(31)]{bbccgh19} (with companion multi-controlled and overlapping-$\mathrm{CCZ}$ analyses in~\cite{fredriksen26}). The affine-quadratic characterization of $\Stab_n$ is due to Dehaene and De~Moor~\cite{ddm03}. Differential uniformity, APN functions, Gold power maps, the odd/even inversion dichotomy, and the dimension-$6$ APN permutation are due to Gold~\cite{gold68}, Nyberg~\cite{nyberg93}, and Browning, Dillon, McQuistan, and Wolfe~\cite{bdmw10} (see Carlet~\cite{carlet21}).
+\item \textbf{New contributions of this paper.} The $\RM(1,3)$ coordinate formulation and word-RAM/bit complexity analysis (Proposition~\ref{prop:gowers-u3}); the partition-agnostic strict-convexity Clifford block ceiling and universal factor-count lower bound (Proposition~\ref{prop:block-ceiling}); the universal additive-energy stabilizer-extent bound (Proposition~\ref{prop:energy-extent}); the strengthened per-difference intersection energy bound $\Eplus(T_{f,a})\ge 6s(a)^2-8s(a)$ (Theorem~\ref{thm:apn-opt}(1)); the sharp APN stabilizer-fidelity dichotomy $\frac{9}{4}\cdot 2^{-m}$ vs.\ $\ge 4\cdot 2^{-m}$ for $m\ge 2$, near-tight extent bounds, and exact $\ket{\mathrm{CCZ}}$ Clifford equivalence at $m=2$ (Theorem~\ref{thm:fid-dichotomy}); the exact even-dimensional field-inversion $\F_4$-coset formulas and zero-gap fixed-block, uniform linear-fraction, and partition-sensitive factor-count Clifford exclusions (Theorem~\ref{thm:families-ceilings}); and the $S_4$- and $\AGL(3,2)$-lumped carry-automaton transfer matrices with exact integer Neumann-series certificates and zero-gap all-$n$ sweeps for $\ket{\Gamma_{r_0,m}}$ (Theorems~\ref{thm:carry-automata}--\ref{thm:carry-certs}).
+\item \textbf{Explicit non-claims.} Ordinary $\mathrm{BPP}$ versus $\mathrm{BQP}$ remains strictly open. Nothing in this paper asserts unconditional classical simulation or circuit lower bounds, nor resolves the existence of APN permutations in even dimensions $m\ge 8$. Efficient preparation and sampling claims apply strictly to our explicit circuit families (or functions supplied with uniform polynomial-size circuits), not to arbitrary Boolean functions. This is an informal AI-assisted mathematical preprint accompanied by a self-contained pure-Python exact-arithmetic verification script (\texttt{verify.py}); it has not been formalized in Lean and has not undergone external human peer review.
 \end{enumerate}
 
 {\small
-\begin{thebibliography}{12}\setlength{\itemsep}{2pt}
+\begin{thebibliography}{15}\setlength{\itemsep}{1.5pt}
+
+\bibitem{ad24}
+S.~Arunachalam and A.~Dutt,
+\emph{Polynomial-time tolerant testing stabilizer states},
+\href{https://arxiv.org/abs/2408.06289}{arXiv:2408.06289} (2024).
 
 \bibitem{bbccgh19}
 S.~Bravyi, D.~Browne, P.~Calpin, E.~Campbell, D.~Gosset, and M.~Howard,
@@ -552,6 +577,11 @@ D.~Gross, S.~Nezami, and M.~Walter,
 \emph{Schur--Weyl duality for the Clifford group with applications: Property testing, a robust Hudson theorem, and de Finetti representations},
 Comm.\ Math.\ Phys.\ \textbf{385} (2021), 1325--1393, \href{https://arxiv.org/abs/1712.08628}{arXiv:1712.08628}.
 
+\bibitem{hp23mps}
+T.~Haug and L.~Piroli,
+\emph{Quantifying nonstabilizerness of matrix product states},
+Phys.\ Rev.\ B \textbf{107} (2023), 035148, \href{https://arxiv.org/abs/2207.13076}{arXiv:2207.13076}.
+
 \bibitem{hp23}
 T.~Haug and L.~Piroli,
 \emph{Stabilizer entropies and nonstabilizerness monotones},
@@ -561,6 +591,11 @@ Quantum \textbf{7} (2023), 1092, \href{https://arxiv.org/abs/2303.10152}{arXiv:2
 L.~Leone, S.~F.~E.~Oliviero, and A.~Hamma,
 \emph{Stabilizer R\'enyi entropy},
 Phys.\ Rev.\ Lett.\ \textbf{128} (2022), 050402, \href{https://arxiv.org/abs/2106.12587}{arXiv:2106.12587}.
+
+\bibitem{lx26}
+Y.~Liu and K.-M.~Xu,
+\emph{Quantifying nonstabilizerness of quantum codes from difference structure and cubic phases},
+\href{https://arxiv.org/abs/2608.22017}{arXiv:2608.22017v3} (December 2026).
 
 \bibitem{nyberg93}
 K.~Nyberg,
