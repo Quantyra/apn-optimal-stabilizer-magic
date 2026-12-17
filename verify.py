@@ -335,7 +335,7 @@ def build_agl32_and_rm13() -> tuple[list[tuple[int, ...]], set[int], list[list[l
 
 
 def count_rm13_8tuples_direct(T_vals: list[int], n: int, rm13: set[int]) -> int:
-    """Directly count 8-tuples in T^8 whose every bit plane lies in RM(1,3)."""
+    """Count affine 3-cubes in T^8 and verify every bit plane lies in RM(1,3)."""
     T_set = set(T_vals)
     count = 0
     for x in T_vals:
@@ -364,6 +364,30 @@ def count_rm13_8tuples_direct(T_vals: list[int], n: int, rm13: set[int]) -> int:
                                 mask |= ((p >> bit) & 1) << idx
                             check(mask in rm13, "3-cube bit plane not in RM(1,3)")
                         count += 1
+    return count
+
+
+def count_rm13_8tuples_literal(T_vals: list[int], n: int, rm13: set[int]) -> int:
+    """Literally enumerate all |T|^8 tuples in T^8 and filter solely by RM(1,3) bit-plane membership."""
+    count = 0
+    for tup in itertools.product(T_vals, repeat=8):
+        ok = True
+        for bit in range(n):
+            mask = (
+                (((tup[0] >> bit) & 1) << 0)
+                | (((tup[1] >> bit) & 1) << 1)
+                | (((tup[2] >> bit) & 1) << 2)
+                | (((tup[3] >> bit) & 1) << 3)
+                | (((tup[4] >> bit) & 1) << 4)
+                | (((tup[5] >> bit) & 1) << 5)
+                | (((tup[6] >> bit) & 1) << 6)
+                | (((tup[7] >> bit) & 1) << 7)
+            )
+            if mask not in rm13:
+                ok = False
+                break
+        if ok:
+            count += 1
     return count
 
 
@@ -414,20 +438,31 @@ def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
                 check(count_rm13_8tuples_direct(T_vals, n, rm13) == n8, "RM(1,3) random subset mismatch")
     print("  Arbitrary subsets (|T| in {1,3,5,7,9,11,13}, n in {4,6}, pure-int sampling): EXACT PASS")
 
-    # Exact amplitude-by-amplitude Clifford transformation check (Major #3):
+    # Literal T^8 enumeration regression checks (independent check of the reverse RM(1,3) implication):
+    for lit_T, lit_n, exp_n8 in (([0, 1, 2], 3, 45), ([0, 5, 6, 7], 4, 88)):
+        _, n8_lit, _ = exact_subset_energy_and_n8(lit_T)
+        lit_cnt = count_rm13_8tuples_literal(lit_T, lit_n, rm13)
+        p_lit = exact_full_pauli_2_neg_m2(lit_T, lit_n)
+        check(
+            lit_cnt == exp_n8 and n8_lit == exp_n8 and p_lit == Fraction(exp_n8, len(lit_T) ** 4),
+            f"Literal T^8 RM(1,3) mismatch on {lit_T}: {lit_cnt} vs {n8_lit} vs {exp_n8}",
+        )
+    print("  Literal T^8 RM(1,3) reverse-implication checks ({0,1,2}->45, {0,5,6,7}->88): EXACT PASS")
+
+    # Exact amplitude-by-amplitude Clifford transformation check (Theorem 2(3)):
     # Bit ordering: (y1, y0, k1, k0) with bit 3 = y1, bit 2 = y0, bit 1 = k1, bit 0 = k0.
     # |Gamma_{k^3, 2}> = (1/2) sum_{k=0}^3 |k^3, k>.
     # Apply I_{y1} tensor (H X)_{y0} tensor X_{k1} tensor X_{k0}:
-    # First apply X on bits 2, 1, 0 (XOR with 0b0111 = 7), scaled by 2*sqrt(2) -> initially 2 per basis state;
-    # Then apply sqrt(2)*H on bit 2: |0> -> |0> + |1>, |1> -> |0> - |1>, dividing by 2 gives exact scaled vector 2*sqrt(2)*|psi>!
+    # after_x stores 2 times the amplitudes after the X gates.
+    # Applying sqrt(2)*H gives 2*sqrt(2) times the final amplitudes.
     T_k3_m2 = [(gf_cube(k, 2, IRRED_POLYS[2]) << 2) | k for k in range(4)]
     check(T_k3_m2 == [0b0000, 0b0101, 0b0110, 0b0111], f"unexpected T_{{k^3,2}}: {T_k3_m2}")
     # Step 1: apply X on qubits y0, k1, k0 (mask 0b0111):
     after_x = [0] * 16
     for state in T_k3_m2:
-        after_x[state ^ 0b0111] = 1  # represents amplitude 1/2
+        after_x[state ^ 0b0111] = 1  # stores 2 * (1/2) = 1
     # Step 2: apply sqrt(2)*H on qubit y0 (bit 2, mask 0b0100):
-    # Resulting integer entries represent 2*sqrt(2) * amplitude!
+    # Resulting integer entries represent 2*sqrt(2) * amplitude.
     after_hx = [0] * 16
     for idx, amp in enumerate(after_x):
         if amp == 0:
@@ -662,8 +697,8 @@ def verify_triple_plane_stabilizer_decomposition(
     M = len(T_vals)
     check(M >= 3 and len(set(T_vals)) == M, "need M >= 3 distinct elements")
     ndim = 1 << n
-    # Accumulate 2 * sum_{|D|=3} (|A_D^+> + |A_D^->), where each |A_D^+/-> has entries in {0, +-1/2}:
-    # scaled by 2, each |A_D^+> has +1 on {x,y,z,w} and |A_D^-> has +1 on {x,y,z} and -1 on w.
+    # Accumulate the actual sum of the normalized plane states.
+    # Each nonzero amplitude is +1/2 or -1/2.
     accum = [Fraction(0)] * ndim
     n_triples = 0
     for x, y, z in itertools.combinations(T_vals, 3):
@@ -716,6 +751,59 @@ def verify_triple_plane_stabilizer_decomposition(
     # Squared l_1-norm = (2 * C(M, 3) / (sqrt(M) * C(M-1, 2)))^2 = (2 * n_triples)^2 / (M * denom^2)
     l1_sq = Fraction((2 * n_triples) ** 2, M * denom * denom)
     check(l1_sq == Fraction(4 * M, 9), f"squared l_1-norm {l1_sq} != 4M/9")
+    return l1_sq
+
+
+def verify_non_sidon_plane_collapse(
+    T_vals: list[int],
+    plane: tuple[int, int, int, int],
+    n: int,
+    check_pauli_plane: bool = False,
+) -> Fraction:
+    """Verify Corollary 1's strict non-Sidon upper bound via 4-triple affine-plane collapse:
+    replacing the 4 triples inside a 4-point affine plane A <= T (8 terms, norm 8) by
+    6 |A> (1 flat stabilizer term, norm 6) preserves |T> identically and yields
+        xi(|T>) <= (2 C(M, 3) - 2)^2 / (M C(M-1, 2)^2) < 4M / 9.
+    """
+    M = len(T_vals)
+    T_set = set(T_vals)
+    plane_set = set(plane)
+    check(M >= 4 and len(T_set) == M, "need M >= 4 distinct elements")
+    check(len(plane_set) == 4 and plane_set.issubset(T_set), "plane must be 4 distinct elements of T")
+    check((plane[0] ^ plane[1] ^ plane[2] ^ plane[3]) == 0, "plane elements must sum to 0")
+    if check_pauli_plane:
+        check(exact_full_pauli_2_neg_m2(list(plane), n) == Fraction(1, 1), "|A> not stabilizer")
+    ndim = 1 << n
+    accum = [Fraction(0)] * ndim
+    collapsed_triples = 0
+    kept_triples = 0
+    for x, y, z in itertools.combinations(T_vals, 3):
+        if x in plane_set and y in plane_set and z in plane_set:
+            collapsed_triples += 1
+            continue
+        v1 = y ^ x
+        v2 = z ^ x
+        for u1 in (0, 1):
+            for u2 in (0, 1):
+                pt = x ^ (v1 if u1 else 0) ^ (v2 if u2 else 0)
+                s_plus = Fraction(1, 2)
+                s_minus = Fraction(-1, 2) if (u1 & u2) else Fraction(1, 2)
+                accum[pt] += s_plus + s_minus
+        kept_triples += 1
+    check(collapsed_triples == 4, f"expected 4 triples inside plane A, got {collapsed_triples}")
+    # Add single stabilizer term 6 |A> = 3 * sum_{x in A} |x> (coefficient 6 on normalized |A> = (1/2) sum |x>)
+    for x in plane:
+        accum[x] += Fraction(3)
+    denom = ((M - 1) * (M - 2)) // 2
+    for idx in range(ndim):
+        expected = Fraction(1) if idx in T_set else Fraction(0)
+        check(accum[idx] == expected * denom, f"collapsed decomposition mismatch at idx={idx}")
+    total_triples = kept_triples + collapsed_triples
+    check(total_triples == (M * (M - 1) * (M - 2)) // 6, "collapsed triple count mismatch")
+    l1_num = 2 * kept_triples + 6
+    check(l1_num == 2 * total_triples - 2, "collapsed l1 numerator mismatch")
+    l1_sq = Fraction(l1_num * l1_num, M * denom * denom)
+    check(l1_sq < Fraction(4 * M, 9), f"collapsed bound {l1_sq} not strictly < 4M/9")
     return l1_sq
 
 
@@ -803,9 +891,27 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
     # (iv) Non-Sidon subset M=5, n=4 (universal upper bound xi <= 20/9, full Pauli stab check)
     xi_ns5 = verify_triple_plane_stabilizer_decomposition([0, 1, 2, 3, 4], 4, check_pauli_stab=True)
     check(xi_ns5 == Fraction(20, 9), "M=5 universal triple-plane UB != 20/9")
+    # (v) Strict non-Sidon affine-plane collapse (Corollary 1 iff characterization: xi(|T>) < 4M/9):
+    T_inv_m2 = [(gf_inv(k, 2, IRRED_POLYS[2]) << 2) | k for k in range(4)]
+    xi_col4 = verify_non_sidon_plane_collapse(T_inv_m2, tuple(T_inv_m2), 4, check_pauli_plane=True)
+    check(xi_col4 == Fraction(1, 1), f"m=2 inv collapse {xi_col4} != 1")
+    xi_col5 = verify_non_sidon_plane_collapse([0, 1, 2, 3, 4], (0, 1, 2, 3), 4, check_pauli_plane=True)
+    check(xi_col5 == Fraction(9, 5), f"M=5 collapse {xi_col5} != 9/5")
+    T_swap3 = [(f_swap3[k] << 3) | k for k in range(8)]
+    # Find an explicit 4-point affine plane inside T_swap3
+    swap3_plane = None
+    T_swap3_set = set(T_swap3)
+    for x, y, z in itertools.combinations(T_swap3, 3):
+        w = x ^ y ^ z
+        if w in T_swap3_set and w not in (x, y, z):
+            swap3_plane = (x, y, z, w)
+            break
+    check(swap3_plane is not None, "no affine plane found in non-APN T_swap3")
+    xi_col8 = verify_non_sidon_plane_collapse(T_swap3, swap3_plane, 6, check_pauli_plane=False)
+    check(xi_col8 == Fraction(3025, 882), f"m=3 swap-k^3 collapse {xi_col8} != 3025/882")
     print(
-        "  Corollary 1 triple-plane stabilizer decomposition (M=3 Sidon xi=4/3, m=2 k^3 xi=16/9, "
-        "m=3 k^3 & inv xi=32/9, M=5 UB 20/9): EXACT PASS"
+        "  Corollary 1 triple-plane decomposition & non-Sidon collapse "
+        "(Sidon/APN exact xi=4M/9; non-Sidon strict: m=2 inv<=1, M=5<=9/5, m=3 swap<=3025/882<32/9): EXACT PASS"
     )
 
 
@@ -1186,22 +1292,24 @@ def check_5_carry_automata_and_all_n_certificates(
         series4 = mat_vec_power_series_exact(rC, eC, 4)
         for m in range(0, 5):
             check(series4[m] == exact_m2_num_bruteforce(r0, m, paired=True), f"C_{r0} BF mismatch m={m}")
+        # Explicit m=1 affine-line stabilizer regression check (T_{r0,1} = {0, 2*r0+1} has N8=16, M_2=0):
+        check(series4[1] == 16, f"C_{r0} m=1 affine-line stabilizer check failed: N8={series4[1]} != 16")
         K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rC, eC, p, q)
         check(vi[0] == exp_v0, f"C_{r0} v_0={vi[0]} != {exp_v0}")
         check_rounded_2dec_fraction(K_const, tab3_k_100)
         mu = Fraction(p, q)
-        check(check_log2_ratio_lt(p, q, 400000 - 2 * m2_scaled, 100000), f"C_{r0} M2/n density LB failed")
-        check(check_log2_ratio_gt(p, q, 400000 - 2 * (m2_scaled + 1), 100000), f"C_{r0} M2/n density UB failed")
-        # Certify stronger fourth-moment C-based extent exponent beta_{r0} = (4 - log2(p/q))/8 (Note 11):
+        check(check_log2_ratio_lt(p, q, 400000 - 2 * m2_scaled, 100000), f"C_{r0} d_C asymptotic density LB failed")
+        check(check_log2_ratio_gt(p, q, 400000 - 2 * (m2_scaled + 1), 100000), f"C_{r0} d_C asymptotic density UB failed")
+        # Certify stronger fourth-moment C-based extent exponent beta_{r0} = (4 - log2(p/q))/8:
         check(check_log2_ratio_lt(p, q, 400000 - 8 * c_xi_scaled, 100000), f"C_{r0} C-extent LB failed")
         check(check_log2_ratio_gt(p, q, 400000 - 8 * (c_xi_scaled + 1), 100000), f"C_{r0} C-extent UB failed")
 
         c_bits = r0.bit_length()
         if b_block is None:
             print(
-                f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT, mu={p}/{q}, "
+                f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT (m=1 N8=16), mu={p}/{q}, "
                 f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
-                f"M_2/n >= 0.{m2_scaled:05d}, C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
+                f"liminf M_2/n >= 0.{m2_scaled:05d}, C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
             )
             continue
 
@@ -1279,8 +1387,8 @@ def check_5_carry_automata_and_all_n_certificates(
     check(rank_hist == {3: 1, 4: 10, 5: 4, 6: 21, 7: 11, 8: 9}, f"56-subset rank hist mismatch: {rank_hist}")
     check(le3_subsets == [(0, 3, 4)], f"expected unique rank<=3 subset {{k0,y0,y1}}=(0,3,4), got {le3_subsets}")
     print(
-        "  Exact 8q MPS witness |Gamma_{3,3}>: interleaved (y0,k0,...,y4) ranks=[2,2,3,3,4,3,2]; "
-        "unique rank<=3 3-qubit subset={k0,y0,y1} => min single-qubit bond dim = 4 > r_0=3 PASS"
+        "  Exact 8q open-boundary MPS witness |Gamma_{3,3}>: interleaved (y0,k0,...,y4) ranks=[2,2,3,3,4,3,2]; "
+        "unique rank<=3 3-qubit subset={k0,y0,y1} => min open-boundary single-qubit bond dim = 4 > r_0=3 PASS"
     )
 
 
