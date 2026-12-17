@@ -50,15 +50,6 @@ def check(cond: bool, msg: str) -> None:
         raise RuntimeError(f"VERIFICATION FAILED: {msg}")
 
 
-def format_fraction_dec(val: Fraction, digits: int = 6) -> str:
-    """Format a non-negative Fraction as a truncated decimal string using pure int arithmetic."""
-    check(val >= 0, "format_fraction_dec expects non-negative Fraction")
-    scale = 10 ** digits
-    scaled = (val.numerator * scale) // val.denominator
-    whole, frac = divmod(scaled, scale)
-    return f"{whole}.{frac:0{digits}d}"
-
-
 def check_log2_ratio_gt(num: int, den: int, a: int, b: int) -> bool:
     """Exact integer test for log2(num / den) > a / b (for num, den, b > 0)."""
     check(num > 0 and den > 0 and b > 0, "positive arguments required")
@@ -228,8 +219,9 @@ def verify_irreducible_polys() -> None:
 # =============================================================================
 
 def exact_full_pauli_2_neg_m2(T_vals: list[int], n: int) -> Fraction:
-    """Direct 4^n Pauli-sum computation of 2^{-M_2(|T>)} = 2^{-n} sum_{a,b} <T|P_{a,b}|T>^4
-    using exact integer Walsh-Hadamard transform over b in F_2^n.
+    """Evaluate 2^{-M_2(|T>)} = 2^{-n} sum_{a,b} <T|P_{a,b}|T>^4 via the reduced Walsh
+    character formula |<T|P_{a,b}|T>| = (1/M) |sum_{x in T_a} (-1)^{b.x}| using exact
+    integer Walsh-Hadamard transforms over b in F_2^n.
     """
     M = len(T_vals)
     check(M > 0 and len(set(T_vals)) == M, "T_vals must be non-empty distinct elements")
@@ -252,6 +244,32 @@ def exact_full_pauli_2_neg_m2(T_vals: list[int], n: int) -> Fraction:
                     vec[j + h] = u - v
             h <<= 1
         total_num += sum(w * w * w * w for w in vec)
+    return Fraction(total_num, ndim * (M ** 4))
+
+
+def exact_operator_pauli_2_neg_m2(T_vals: list[int], n: int) -> Fraction:
+    """Operator-level evaluation of 2^{-M_2(|T>)} = 2^{-n} sum_{a,b} <T|P_{a,b}|T>^4
+    directly from Hermitian Pauli operators P_{a,b} = i^{w(a,b)} X^a Z^b acting on |T>
+    in exact Gaussian-integer arithmetic (confirming Im(<T|P_{a,b}|T>) == 0 for every (a,b)).
+    """
+    M = len(T_vals)
+    check(M > 0 and len(set(T_vals)) == M, "T_vals must be non-empty distinct elements")
+    T_set = set(T_vals)
+    ndim = 1 << n
+    i_pows = ((1, 0), (0, 1), (-1, 0), (0, -1))
+    total_num = 0
+    for a in range(ndim):
+        for b in range(ndim):
+            w = (a & b).bit_count()
+            pr, pi = i_pows[w & 3]
+            s = 0
+            for y in T_vals:
+                if (y ^ a) in T_set:
+                    s += -1 if ((b & y).bit_count() & 1) else 1
+            re = pr * s
+            im = pi * s
+            check(im == 0, f"Hermitian Pauli expectation had nonzero imaginary part at a={a}, b={b}")
+            total_num += re * re * re * re
     return Fraction(total_num, ndim * (M ** 4))
 
 
@@ -405,7 +423,7 @@ def count_rm13_8tuples_literal(T_vals: list[int], n: int, rm13: set[int]) -> int
 # =============================================================================
 
 def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
-    print("\n=== [1] Direct 4^n Pauli-Sum, RM(1,3) & Exact CCZ Clifford Checks (Prop. 1, Thm. 2(3)) ===")
+    print("\n=== [1] Pauli Fourth-Moment (Operator & Walsh), RM(1,3) & Exact CCZ Checks (Prop. 1, Thm. 2(3)) ===")
     verify_irreducible_polys()
 
     # Graph states: Gold cube & field inversion for m = 2, 3, 4 (n = 4, 6, 8; up to 4^8 = 65,536 Paulis)
@@ -417,11 +435,14 @@ def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
             T_vals = [(fn(k, m, poly) << m) | k for k in range(M)]
             _, n8, _ = exact_subset_energy_and_n8(T_vals)
             p_exact = exact_full_pauli_2_neg_m2(T_vals, n)
-            check(p_exact == Fraction(n8, M ** 4), f"Pauli mismatch at m={m} {name}")
+            check(p_exact == Fraction(n8, M ** 4), f"Pauli Walsh mismatch at m={m} {name}")
             if m == 2:
+                op_exact = exact_operator_pauli_2_neg_m2(T_vals, n)
+                check(op_exact == p_exact, f"Direct operator P_{{a,b}} mismatch at m={m} {name}")
                 rm_cnt = count_rm13_8tuples_direct(T_vals, n, rm13)
                 check(rm_cnt == n8, f"RM(1,3) count mismatch at m={m} {name}")
-        print(f"  m={m} (n={n}q, 4^n={1 << (2 * n):5d} Paulis): k^3 & inv EXACT Pauli == Gowers-U^3 PASS")
+        op_note = " + direct operator P_{a,b}" if m == 2 else ""
+        print(f"  m={m} (n={n}q, 4^n={1 << (2 * n):5d} Paulis): k^3 & inv Walsh{op_note} == Gowers-U^3 PASS")
 
     # Multiplication-graph state |Gamma_{3, m}> for m = 0, 1, 2 (n = 2, 4, 6)
     for m in (0, 1, 2):
@@ -430,10 +451,13 @@ def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
         T_vals = [((3 * k) << m) | k for k in range(M)]
         _, n8, _ = exact_subset_energy_and_n8(T_vals)
         p_exact = exact_full_pauli_2_neg_m2(T_vals, n)
-        check(p_exact == Fraction(n8, M ** 4), f"Pauli mismatch on Gamma_{{3,{m}}}")
+        check(p_exact == Fraction(n8, M ** 4), f"Pauli Walsh mismatch on Gamma_{{3,{m}}}")
+        if m <= 1:
+            check(exact_operator_pauli_2_neg_m2(T_vals, n) == p_exact, f"Operator P_{{a,b}} mismatch on Gamma_{{3,{m}}}")
         rm_cnt = count_rm13_8tuples_direct(T_vals, n, rm13)
         check(rm_cnt == n8, f"RM(1,3) count mismatch on Gamma_{{3,{m}}}")
-        print(f"  |Gamma_{{3,{m}}}> (n={n}q, 4^n={1 << (2 * n):4d} Paulis): EXACT Pauli == Gowers-U^3 == RM(1,3) (N8={n8}) PASS")
+        op_note = " + operator P_{a,b}" if m <= 1 else ""
+        print(f"  |Gamma_{{3,{m}}}> (n={n}q, 4^n={1 << (2 * n):4d} Paulis): Walsh{op_note} == Gowers-U^3 == RM(1,3) (N8={n8}) PASS")
 
     # Arbitrary non-power-of-2 subsets T at n = 4, 6 using pure-integer sample_distinct (ZERO floats!)
     rng = IntPRNG(20261217)
@@ -451,12 +475,12 @@ def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
     for lit_T, lit_n, exp_n8 in (([0, 1, 2], 3, 45), ([0, 5, 6, 7], 4, 88)):
         _, n8_lit, _ = exact_subset_energy_and_n8(lit_T)
         lit_cnt = count_rm13_8tuples_literal(lit_T, lit_n, rm13)
-        p_lit = exact_full_pauli_2_neg_m2(lit_T, lit_n)
+        p_lit = exact_operator_pauli_2_neg_m2(lit_T, lit_n)
         check(
             lit_cnt == exp_n8 and n8_lit == exp_n8 and p_lit == Fraction(exp_n8, len(lit_T) ** 4),
             f"Literal T^8 RM(1,3) mismatch on {lit_T}: {lit_cnt} vs {n8_lit} vs {exp_n8}",
         )
-    print("  Literal T^8 RM(1,3) reverse-implication checks ({0,1,2}->45, {0,5,6,7}->88): EXACT PASS")
+    print("  Literal T^8 RM(1,3) & operator P_{a,b} reverse-implication checks ({0,1,2}->45, {0,5,6,7}->88): EXACT PASS")
 
     # Exact amplitude-by-amplitude Clifford transformation check (Theorem 2(3)):
     # Bit ordering: (y1, y0, k1, k0) with bit 3 = y1, bit 2 = y0, bit 1 = k1, bit 0 = k0.
@@ -864,12 +888,12 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
         check(f_stab ** 3 <= Fraction(ep, 8 ** 3), f"Prop. 3 violated on {name}")
         sidon_gen = Fraction(4 * du * du, (4 * du - 1) * 8)
         check(f_stab <= sidon_gen, f"General delta-DU Sidon bound violated on {name}")
-        # Also cross-check fourth-moment fidelity bound F_stab^4 <= 2^{-M_2} = N_8 / M^4 (Note 11):
+        # Also cross-check fourth-moment fidelity bound F_stab^4 <= 2^{-M_2} = N_8 / M^4 (Prop. 3(2)):
         _, n8_val, _ = exact_subset_energy_and_n8(T_vals)
         check(f_stab ** 4 <= Fraction(n8_val, 8 ** 4), f"F_stab^4 <= 2^(-M_2) failed on {name}")
         print(
-            f"  m=3 (6q, {total_aff6} affine subspaces) {name:24s}: DU={du}, "
-            f"exact F_stab={f_stab} == {exp_f_stab} (s={s_b}, |A|={a_b}) PASS"
+            f"  m=3 (6q, {total_aff6} affine subspaces, Prop. 3(1)) {name:24s}: DU={du}, "
+            f"F_stab={f_stab} == {exp_f_stab} (s={s_b}, |A|={a_b}) PASS"
         )
 
     # 3c. Verify Sidon arithmetic inequality 4 s^2 <= 9 * 2^d for all 0 <= s <= 200
@@ -963,8 +987,8 @@ def check_4_clifford_block_and_factor_ceilings() -> None:
             check(lhs < rhs, f"g({k}) < g({b}) failed")
     print("  Exact integer block-density monotonicity g(k) < g(b) for 1 <= k < b <= 30 PASS")
 
-    # 4b. Exact integer certification of rational bounds on 1/log2(7), log2(7), and ALL 10 Table 2 g(b) values!
-    check(7 ** 35620 < (1 << 100000) < 7 ** 35621, "1/log2(7) rational bracket failed")
+    # 4b. Exact integer certification of rational bounds on 1/log2(7) (6 decimals), log2(7), and ALL 10 Table 2 g(b) values!
+    check(7 ** 3562065 < (1 << 10000000) < 7 ** 3562075, "1/log2(7) 6-decimal rounding bracket failed")
     check(check_log2_ratio_gt(7, 1, 280735, 100000), "log2(7) LB failed")
     check(check_log2_ratio_lt(7, 1, 280736, 100000), "log2(7) UB failed")
 
@@ -1000,7 +1024,7 @@ def check_4_clifford_block_and_factor_ceilings() -> None:
             f"even-inv 4|n >= {2*m_inv:3d} [TABLE 2 PASS]"
         )
 
-    # 4c. Universal factor-count bounds (including Blocker #2 partition-sensitive m=6 regression check!)
+    # 4c. Universal factor-count bounds (including Thm. 3(4) partition-sensitive m=6 regression check)
     check((4 ** 7) > 7 * (3 ** 7), "4^7 > 7 * 3^7 failed")
     check((64 ** 3) > 7 * (33 ** 3), "64^3 > 7 * 33^3 failed (r <= 2 for b_min >= 5)")
     check((8 ** 5) > 7 * (5 ** 5), "8^5 > 7 * 5^5 failed (r <= 4 for b_min >= 2)")
@@ -1184,16 +1208,146 @@ def mat_vec_power_series_exact(
     return out
 
 
+def compute_bfs_depth(rows: list[dict[int, int]]) -> int:
+    """Compute the BFS eccentricity (maximum shortest-path depth from state 0) of a reachable automaton."""
+    dist: dict[int, int] = {0: 0}
+    q = deque([0])
+    while q:
+        u = q.popleft()
+        du = dist[u]
+        for v in rows[u]:
+            if v not in dist:
+                dist[v] = du + 1
+                q.append(v)
+    check(len(dist) == len(rows), "automaton contains unreachable state")
+    return max(dist.values())
+
+
+def verify_direct_lumpability_b(
+    r0: int,
+    states: list[tuple[int, ...]],
+    rows: list[dict[int, int]],
+    end_vec: list[int],
+    rng: IntPRNG,
+    n_samples: int = 24,
+) -> None:
+    """Directly verify S_4 lumpability on sampled raw carry tuples u and random permutations sigma in S_4."""
+    state_to_idx = {st: i for i, st in enumerate(states)}
+    s4_perms = list(itertools.permutations(range(4)))
+    for _ in range(n_samples):
+        idx_u = rng.next_u64() % len(states)
+        u = states[idx_u]
+        perm = s4_perms[rng.next_u64() % 24]
+        pu = (u[perm[0]], u[perm[1]], u[perm[2]], u[perm[3]])
+        # Check terminal flag invariance
+        end_pu = 1 if (pu[0] ^ pu[1] ^ pu[2] ^ pu[3]) == 0 else 0
+        check(end_pu == end_vec[idx_u], f"S_4 terminal lumpability failed r0={r0}")
+        # Compute lumped outgoing transition row directly from unreduced carry tuple pu
+        c1, c2, c3, c4 = pu
+        lumped: dict[int, int] = {}
+        for b1 in (0, 1):
+            s1 = c1 + r0 * b1
+            o1, nc1 = s1 & 1, s1 >> 1
+            for b2 in (0, 1):
+                s2 = c2 + r0 * b2
+                o2, nc2 = s2 & 1, s2 >> 1
+                for b3 in (0, 1):
+                    s3 = c3 + r0 * b3
+                    o3, nc3 = s3 & 1, s3 >> 1
+                    b4 = b1 ^ b2 ^ b3
+                    s4 = c4 + r0 * b4
+                    o4, nc4 = s4 & 1, s4 >> 1
+                    if (o1 ^ o2 ^ o3 ^ o4) != 0:
+                        continue
+                    nst = tuple(sorted((nc1, nc2, nc3, nc4)))
+                    j = state_to_idx[nst]
+                    lumped[j] = lumped.get(j, 0) + 1
+        check(lumped == rows[idx_u], f"S_4 row lumpability failed r0={r0}, u={u}, pu={pu}")
+
+
+def verify_direct_lumpability_c(
+    r0: int,
+    states: list[tuple[int, ...]],
+    rows: list[dict[int, int]],
+    end_vec: list[int],
+    perms: list[tuple[int, ...]],
+    rm13: set[int],
+    perms_by_p01: list[list[list[tuple[int, ...]]]],
+    rng: IntPRNG,
+    n_samples: int = 24,
+) -> None:
+    """Directly verify AGL(3,2) lumpability on sampled raw carry tuples u and random g in AGL(3,2)."""
+    state_to_idx = {st: i for i, st in enumerate(states)}
+    b_list = sorted(rm13)
+
+    def canon_fast(st: tuple[int, ...]) -> tuple[int, ...]:
+        m0 = min(st)
+        idx0 = [i for i in range(8) if st[i] == m0]
+        if len(idx0) == 8:
+            return st
+        if len(idx0) >= 2:
+            pairs = [(i, j) for i in idx0 for j in idx0 if i != j]
+        else:
+            i0 = idx0[0]
+            m1 = min(st[j] for j in range(8) if j != i0)
+            pairs = [(i0, j) for j in range(8) if j != i0 and st[j] == m1]
+        best: tuple[int, ...] | None = None
+        for i, j in pairs:
+            for p in perms_by_p01[i][j]:
+                cand = (
+                    st[p[0]], st[p[1]], st[p[2]], st[p[3]],
+                    st[p[4]], st[p[5]], st[p[6]], st[p[7]],
+                )
+                if best is None or cand < best:
+                    best = cand
+        check(best is not None, "canon_fast failed")
+        return best  # type: ignore[return-value]
+
+    def end_valid(st: tuple[int, ...]) -> int:
+        mx = max(st)
+        bit = 0
+        while (1 << bit) <= mx:
+            mask = 0
+            for i in range(8):
+                mask |= ((st[i] >> bit) & 1) << i
+            if mask not in rm13:
+                return 0
+            bit += 1
+        return 1
+
+    for _ in range(n_samples):
+        idx_u = rng.next_u64() % len(states)
+        u = states[idx_u]
+        g = perms[rng.next_u64() % len(perms)]
+        gu = (u[g[0]], u[g[1]], u[g[2]], u[g[3]], u[g[4]], u[g[5]], u[g[6]], u[g[7]])
+        check(end_valid(gu) == end_vec[idx_u], f"AGL(3,2) terminal lumpability failed r0={r0}")
+        o0 = [c & 1 for c in gu]
+        nc0 = [c >> 1 for c in gu]
+        o1 = [(c + r0) & 1 for c in gu]
+        nc1 = [(c + r0) >> 1 for c in gu]
+        lumped: dict[int, int] = {}
+        for bmask in b_list:
+            omask = 0
+            for i in range(8):
+                omask |= (o1[i] if ((bmask >> i) & 1) else o0[i]) << i
+            if omask not in rm13:
+                continue
+            nst = canon_fast(tuple(nc1[i] if ((bmask >> i) & 1) else nc0[i] for i in range(8)))
+            j = state_to_idx[nst]
+            lumped[j] = lumped.get(j, 0) + 1
+        check(lumped == rows[idx_u], f"AGL(3,2) row lumpability failed r0={r0}, u={u}, gu={gu}")
+
+
 def build_and_verify_neumann_certificate_zero_float(
     rows: list[dict[int, int]],
     end_vec: list[int],
     mu_num: int,
     mu_den: int,
     scale: int = 10 ** 6,
-    max_K: int = 8000,
+    t_max: int = 8000,
 ) -> tuple[Fraction, list[int], int]:
-    """Construct v = sum_{t=0}^T u_t with u_0 = scale * 1 and u_{t+1} = floor(q * A u_t / p)
-    (stopping at first T <= max_K with u_T = 0) and independently verify in exact integer
+    """Construct v = sum_{t=0}^{t*} u_t with u_0 = scale * 1 and u_{t+1} = floor(q * A u_t / p)
+    (stopping at first t* <= t_max with u_{t*} = 0) and independently verify in exact integer
     arithmetic that:
       (1) v[i] >= scale * end_vec[i]      for ALL i, AND
       (2) mu_den * (A v)[i] <= mu_num * v[i]   for ALL i.
@@ -1202,7 +1356,7 @@ def build_and_verify_neumann_certificate_zero_float(
     vi = [scale] * n
     cur = [scale] * n
     iters = 0
-    for step in range(max_K):
+    for step in range(t_max):
         nxt = [(mu_den * sum(w * cur[j] for j, w in trans.items())) // mu_num for trans in rows]
         mx = 0
         for i in range(n):
@@ -1214,7 +1368,7 @@ def build_and_verify_neumann_certificate_zero_float(
         iters = step + 1
         if mx == 0:
             break
-    check(all(x == 0 for x in cur), f"Neumann iteration did not terminate within {max_K} steps")
+    check(all(x == 0 for x in cur), f"Neumann iteration did not terminate within {t_max} steps")
     for i in range(n):
         check(vi[i] >= scale * end_vec[i], f"Neumann base inequality failed at state {i}")
     for i, trans in enumerate(rows):
@@ -1229,6 +1383,7 @@ def check_5_carry_automata_and_all_n_certificates(
     perms_by_p01: list[list[list[tuple[int, ...]]]],
 ) -> None:
     print("\n=== [5] Exact Carry-Automaton Transfer Matrices, Certificates & Complete Table 3 (Thms. 4 & 5) ===")
+    lump_rng = IntPRNG(2026121705)
 
     # 5a. Unpaired r0 = 3 contrast check (Cauchy-Schwarz density floor 8^m / 4)
     st_u, r_u, e_u = build_energy_transfer_matrix(3, paired=False)
@@ -1242,7 +1397,7 @@ def check_5_carry_automata_and_all_n_certificates(
         check(s_mu[m] == exact_m2_num_bruteforce(3, m, paired=False), f"Unpaired C_3 mismatch m={m}")
     print(f"  Unpaired r0=3 contrast: |B_u|={len(st_u)}, |C_u|={len(st_mu)}, BF m=0..5/4 exact & 4*E_+(10) >= 8^10 PASS")
 
-    # 5b. Multiplier differential-uniformity lower bound check (Minor #15: s(r0, 1) >= 2^{m - c + 1} for m >= c)
+    # 5b. Multiplier differential-uniformity lower bound check (Sec. 4 Property 2: s(r0, 1) >= 2^{m - c + 1} for m >= c)
     for r0 in (3, 5, 7, 11, 13):
         c_bits = r0.bit_length()
         for m in range(c_bits, c_bits + 3):
@@ -1250,22 +1405,37 @@ def check_5_carry_automata_and_all_n_certificates(
             check(sols >= (1 << (m - c_bits + 1)), f"DU lower bound failed r0={r0}, m={m}")
     print("  Multiplier DU lower bound s(r0, 1) >= 2^{m-c+1} verified for r0 in {3,5,7,11,13}, m in [c, c+2]: PASS")
 
+    # Precompute direct subset-state (E_+, N_8) for m = 0..9 across all five multipliers so BOTH B_{r0} and C_{r0}
+    # are end-to-end verified strictly past their maximum BFS depth (8 for r0=11, 13).
+    m_bf_max = 9
+    direct_paired: dict[int, list[tuple[int, int]]] = {}
+    for r0 in (3, 5, 7, 11, 13):
+        res_r0: list[tuple[int, int]] = []
+        for m in range(0, m_bf_max + 1):
+            vals = [((r0 * k) << m) | k for k in range(1 << m)]
+            ep_m, n8_m, _ = exact_subset_energy_and_n8(vals)
+            res_r0.append((ep_m, n8_m))
+        direct_paired[r0] = res_r0
+
     # 5c. Paired S_4-reduced additive-energy transfer matrices B_{r0} + exact v_0 & Table 3 checks
     print("  [Paired S_4-reduced additive-energy transfer matrices B_{r0}]:")
     b_specs = (
-        # (r0, states, p, q, exp_scaled_1e5, exact_v0, tab3_K_100)
-        (3, 11, 57, 10, 8150, 420914616, 42091),
-        (5, 42, 11, 2, 9009, 244629167, 24463),
-        (7, 104, 107, 20, 9674, 328451772, 32845),
-        (11, 361, 26, 5, 10358, 284827154, 28483),
-        (13, 592, 103, 20, 10590, 642350073, 64235),
+        # (r0, states, bfs_depth, p, q, exp_scaled_1e5, exact_v0, tab3_K_100)
+        (3, 11, 4, 57, 10, 8150, 420914616, 42091),
+        (5, 42, 6, 11, 2, 9009, 244629167, 24463),
+        (7, 104, 6, 107, 20, 9674, 328451772, 32845),
+        (11, 361, 8, 26, 5, 10358, 284827154, 28483),
+        (13, 592, 8, 103, 20, 10590, 642350073, 64235),
     )
-    for r0, exp_states, p, q, exp_scaled, exp_v0, tab3_k_100 in b_specs:
+    for r0, exp_states, exp_depth, p, q, exp_scaled, exp_v0, tab3_k_100 in b_specs:
         stB, rB, eB = build_energy_transfer_matrix(r0, paired=True)
         check(len(stB) == exp_states, f"|B_{r0}|={len(stB)} != {exp_states}")
+        depthB = compute_bfs_depth(rB)
+        check(depthB == exp_depth and m_bf_max > depthB, f"B_{r0} BFS depth={depthB} != {exp_depth}")
+        verify_direct_lumpability_b(r0, stB, rB, eB, lump_rng)
         seriesB = mat_vec_power_series_exact(rB, eB, 15)
-        for m in range(0, 6):
-            check(seriesB[m] == exact_energy_bruteforce(r0, m, paired=True), f"B_{r0} BF mismatch m={m}")
+        for m in range(0, m_bf_max + 1):
+            check(seriesB[m] == direct_paired[r0][m][0], f"B_{r0} direct subset mismatch m={m}")
         K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rB, eB, p, q)
         check(vi[0] == exp_v0, f"B_{r0} v_0={vi[0]} != {exp_v0}")
         check_rounded_2dec_fraction(K_const, tab3_k_100)
@@ -1275,49 +1445,53 @@ def check_5_carry_automata_and_all_n_certificates(
         check(check_log2_ratio_lt(p, q, 300000 - 6 * exp_scaled, 100000), f"B_{r0} xi exponent LB failed")
         check(check_log2_ratio_gt(p, q, 300000 - 6 * (exp_scaled + 1), 100000), f"B_{r0} xi exponent UB failed")
         print(
-            f"    B_{r0:2d}: states={len(stB):3d}, BF m=0..5 EXACT, mu={p}/{q}, "
-            f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
+            f"    B_{r0:2d}: states={len(stB):3d} (depth={depthB}), direct m=0..{m_bf_max} + S_4 lumpability EXACT, "
+            f"mu={p}/{q}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
             f"xi >= Omega(2^(0.{exp_scaled:05d} n)) PASS"
         )
 
     # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0, C-extent & Table 3 checks
     print("  [Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} & Zero-Gap All-n Sweeps]:")
     c_specs = (
-        # (r0, states, p, q, m2_scaled_1e5, c_xi_scaled_1e5, exact_v0, tab3_K_100, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
-        (3, 12, 79, 10, 50907, 12726, 435171222, 43517, None, None, None, None, None),
-        (5, 55, 36, 5, 57600, 14400, 1532832910, 153283, None, None, None, None, None),
-        (7, 145, 137, 20, 61194, 15298, 595777796, 59578, 1, 29, 204, None, None),
-        (11, 595, 127, 20, 66662, 16665, 1063285555, 106329, 2, 94, 1123, 14, 76),
-        (13, 1128, 63, 10, 67232, 16808, 1553809249, 155381, 2, 75, 583, 15, 75),
+        # (r0, states, bfs_depth, p, q, m2_scaled_1e5, c_xi_scaled_1e5, exact_v0, tab3_K_100, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
+        (3, 12, 4, 79, 10, 50907, 12726, 435171222, 43517, None, None, None, None, None),
+        (5, 55, 6, 36, 5, 57600, 14400, 1532832910, 153283, None, None, None, None, None),
+        (7, 145, 6, 137, 20, 61194, 15298, 595777796, 59578, 1, 29, 204, None, None),
+        (11, 595, 8, 127, 20, 66662, 16665, 1063285555, 106329, 2, 94, 1123, 14, 76),
+        (13, 1128, 8, 63, 10, 67232, 16808, 1553809249, 155381, 2, 75, 583, 15, 75),
     )
     for (
-        r0, exp_states, p, q, m2_scaled, c_xi_scaled, exp_v0, tab3_k_100,
+        r0, exp_states, exp_depth, p, q, m2_scaled, c_xi_scaled, exp_v0, tab3_k_100,
         b_block, exp_m_ex, exp_m0_cert, exp_b1_ex, exp_b1_cert,
     ) in c_specs:
+        # Full 1,344-permutation AGL(3,2) canonicalization check enabled for ALL five multipliers (1,935 states total).
         stC, rC, eC = build_m2_transfer_matrix(
-            r0, perms, rm13, perms_by_p01, paired=True, cross_check_full_1344=(r0 <= 7)
+            r0, perms, rm13, perms_by_p01, paired=True, cross_check_full_1344=True
         )
         check(len(stC) == exp_states, f"|C_{r0}|={len(stC)} != {exp_states}")
-        series4 = mat_vec_power_series_exact(rC, eC, 4)
-        for m in range(0, 5):
-            check(series4[m] == exact_m2_num_bruteforce(r0, m, paired=True), f"C_{r0} BF mismatch m={m}")
+        depthC = compute_bfs_depth(rC)
+        check(depthC == exp_depth and m_bf_max > depthC, f"C_{r0} BFS depth={depthC} != {exp_depth}")
+        verify_direct_lumpability_c(r0, stC, rC, eC, perms, rm13, perms_by_p01, lump_rng)
+        series_bf = mat_vec_power_series_exact(rC, eC, m_bf_max)
+        for m in range(0, m_bf_max + 1):
+            check(series_bf[m] == direct_paired[r0][m][1], f"C_{r0} direct subset mismatch m={m}")
         # Explicit m=1 affine-line stabilizer regression check (T_{r0,1} = {0, 2*r0+1} has N8=16, M_2=0):
-        check(series4[1] == 16, f"C_{r0} m=1 affine-line stabilizer check failed: N8={series4[1]} != 16")
+        check(series_bf[1] == 16, f"C_{r0} m=1 affine-line stabilizer check failed: N8={series_bf[1]} != 16")
         K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rC, eC, p, q)
         check(vi[0] == exp_v0, f"C_{r0} v_0={vi[0]} != {exp_v0}")
         check_rounded_2dec_fraction(K_const, tab3_k_100)
         mu = Fraction(p, q)
         check(check_log2_ratio_lt(p, q, 400000 - 2 * m2_scaled, 100000), f"C_{r0} d_C asymptotic density LB failed")
         check(check_log2_ratio_gt(p, q, 400000 - 2 * (m2_scaled + 1), 100000), f"C_{r0} d_C asymptotic density UB failed")
-        # Certify stronger fourth-moment C-based extent exponent beta_{r0} = (4 - log2(p/q))/8:
+        # Certify stronger fourth-moment C-based extent exponent beta_{r0} = (4 - log2(p/q))/8 (Prop. 3(2)):
         check(check_log2_ratio_lt(p, q, 400000 - 8 * c_xi_scaled, 100000), f"C_{r0} C-extent LB failed")
         check(check_log2_ratio_gt(p, q, 400000 - 8 * (c_xi_scaled + 1), 100000), f"C_{r0} C-extent UB failed")
 
         c_bits = r0.bit_length()
         if b_block is None:
             print(
-                f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT (m=1 N8=16), mu={p}/{q}, "
-                f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
+                f"    C_{r0:2d}: states={len(stC):4d} (depth={depthC}), direct m=0..{m_bf_max} + AGL(3,2) 1344 & lumpability EXACT "
+                f"(m=1 N8=16), mu={p}/{q}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
                 f"liminf M_2/n >= 0.{m2_scaled:05d}, C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
             )
             continue
@@ -1359,10 +1533,10 @@ def check_5_carry_automata_and_all_n_certificates(
             b1_note = f" [also zero-gap b=1: m>={exp_b1_ex} (n>={2*exp_b1_ex+c_bits}; cert >={m0_b1})]"
 
         print(
-            f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT, mu={p}/{q} < {thresh}, "
-            f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
+            f"    C_{r0:2d}: states={len(stC):4d} (depth={depthC}), direct m=0..{m_bf_max} + AGL(3,2) 1344 & lumpability EXACT, "
+            f"mu={p}/{q} < {thresh}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
             f"C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)), "
-            f"ZERO-GAP b<={b_block} for ALL m>={m_ex} (n>={2*m_ex+c_bits}; sweep {m_ex}..{m0_cert}, "
+            f"ZERO-GAP b<={b_block} for ALL m>={m_ex} (n=2m+{c_bits}>={2*m_ex+c_bits}; sweep {m_ex}..{m0_cert}, "
             f"cert >={m0_cert}){b1_note} PASS"
         )
 
@@ -1375,7 +1549,7 @@ def check_5_carry_automata_and_all_n_certificates(
             check(max(hi_vals) < (1 << (m + c_bits)), f"bit-width overflow r0={r0}, m={m}")
     print("  Exact injective (m+c)|m output/input register-cut Schmidt pairs SR = 2^m (r0 in {3,5,7,11,13}, m=1..8): PASS")
 
-    # 5f. Exact 8-qubit interleaved MPS witness (r0=3, m=3, n=8; Finding 1 regression check):
+    # 5f. Exact 8-qubit open-boundary MPS witness (r0=3, m=3, n=8; Sec. 4 Property 1):
     # Bit indices: k0=0, k1=1, k2=2, y0=3, y1=4, y2=5, y3=6, y4=7; support T_{3,3} = {0,25,50,75,100,125,150,175}.
     T_3_3 = [((3 * k) << 3) | k for k in range(8)]
     check(T_3_3 == [0, 25, 50, 75, 100, 125, 150, 175], "T_{3,3} support mismatch")
@@ -1411,7 +1585,7 @@ def main() -> None:
     check_4_clifford_block_and_factor_ceilings()
     check_5_carry_automata_and_all_n_certificates(perms, rm13, perms_by_p01)
     dt_ms = (time.perf_counter_ns() - t0_ns) // 1_000_000
-    print(f"\nALL P032/S044 EXACT VERIFICATION CHECKS PASSED ({dt_ms} ms).")
+    print(f"\nALL EXACT VERIFICATION CHECKS PASSED ({dt_ms} ms).")
 
 
 if __name__ == "__main__":
