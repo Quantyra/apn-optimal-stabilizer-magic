@@ -285,6 +285,10 @@ def exact_subset_energy_and_n8(T_vals: list[int]) -> tuple[int, int, int]:
     """Compute exact (E_+(T), N_8(T), max_{a!=0} |T cap (T^a)|) in O(E_+(T)) dictionary ops,
     and verify the strengthened per-difference bound E_+(T_a) >= 6 s(a)^2 - 8 s(a) for all a != 0.
     """
+    check(
+        len(T_vals) > 0 and len(set(T_vals)) == len(T_vals),
+        "T_vals must be non-empty distinct elements",
+    )
     diffs: dict[int, list[int]] = {}
     for x in T_vals:
         for y in T_vals:
