@@ -9,16 +9,18 @@ Run with:
     python -u -B -W error verify.py
 
 All mathematical verification predicates, sampling, and carry-automaton
-certificates use 100% exact integer / Fraction arithmetic with explicit
+certificates use exact integer / Fraction arithmetic with explicit
 RuntimeError checks (zero bare assert statements), accompanied by a
-syntactic AST safeguard checking for float literals, true division,
-math imports, negative integer exponents, and Random.sample calls.
+syntactic AST regression safeguard covering the enumerated forms
+(bare assert statements, float literals, true-division '/', negative
+exponent literals, and math/random imports or .sample calls).
 """
 from __future__ import annotations
 
 import ast
 from collections import deque
 from fractions import Fraction
+import itertools
 import time
 
 
@@ -125,7 +127,7 @@ def sample_distinct(rng: IntPRNG, n_bits: int, size: int) -> list[int]:
 # =============================================================================
 
 def check_0_static_ast_safeguard() -> None:
-    print("=== [0] Syntactic AST Safeguard (Zero Asserts, Float Literals, '/', math, Random.sample) ===")
+    print("=== [0] Syntactic AST Regression Safeguard (Enumerated Non-Exact Forms) ===")
     with open(__file__, "r", encoding="utf-8") as fh:
         source = fh.read()
     tree = ast.parse(source, filename=__file__)
@@ -597,6 +599,126 @@ def exact_f_stab_subset(T_vals: list[int], subspaces_by_dim: list[list[frozenset
     return best, best_s, best_a
 
 
+def exact_matrix_rank_q(mat: list[list[Fraction]]) -> int:
+    """Exact rank of a rational matrix over Q via Fraction Gaussian elimination."""
+    if not mat:
+        return 0
+    rows = [list(r) for r in mat]
+    n_rows = len(rows)
+    n_cols = len(rows[0])
+    rank = 0
+    for col in range(n_cols):
+        piv = None
+        for r in range(rank, n_rows):
+            if rows[r][col] != 0:
+                piv = r
+                break
+        if piv is None:
+            continue
+        rows[rank], rows[piv] = rows[piv], rows[rank]
+        pv = rows[rank][col]
+        for r in range(rank + 1, n_rows):
+            if rows[r][col] != 0:
+                fac = rows[r][col] * Fraction(pv.denominator, pv.numerator)
+                for c in range(col, n_cols):
+                    rows[r][c] -= fac * rows[rank][c]
+        rank += 1
+        if rank == n_rows:
+            break
+    return rank
+
+
+def exact_schmidt_rank_subset(T_vals: list[int], n: int, subset_qubits: tuple[int, ...]) -> int:
+    """Exact Schmidt rank of uniform subset state |T> across bipartition subset_qubits | complement."""
+    sub = list(subset_qubits)
+    comp = [q for q in range(n) if q not in sub]
+    row_dim = 1 << len(sub)
+    col_dim = 1 << len(comp)
+    mat = [[Fraction(0)] * col_dim for _ in range(row_dim)]
+    for x in T_vals:
+        ri = 0
+        for idx, q in enumerate(sub):
+            if (x >> q) & 1:
+                ri |= 1 << idx
+        ci = 0
+        for idx, q in enumerate(comp):
+            if (x >> q) & 1:
+                ci |= 1 << idx
+        mat[ri][ci] = Fraction(1)
+    return exact_matrix_rank_q(mat)
+
+
+def verify_triple_plane_stabilizer_decomposition(
+    T_vals: list[int],
+    n: int,
+    check_pauli_stab: bool = False,
+) -> Fraction:
+    """Verify the universal triple-plane stabilizer decomposition for |T> (|T| = M >= 3):
+        |T> = (1 / (sqrt(M) * C(M-1, 2))) * sum_{|D|=3} (|A_D^+> + |A_D^->),
+    confirming exact affine-plane quadratic-phase stabilizer structure for every |A_D^+/->,
+    exact amplitude-by-amplitude equality across all 2^n basis states, and exact
+    squared l_1-norm = 4M / 9 (establishing xi(|T>) <= 4M / 9).
+    """
+    M = len(T_vals)
+    check(M >= 3 and len(set(T_vals)) == M, "need M >= 3 distinct elements")
+    ndim = 1 << n
+    # Accumulate 2 * sum_{|D|=3} (|A_D^+> + |A_D^->), where each |A_D^+/-> has entries in {0, +-1/2}:
+    # scaled by 2, each |A_D^+> has +1 on {x,y,z,w} and |A_D^-> has +1 on {x,y,z} and -1 on w.
+    accum = [Fraction(0)] * ndim
+    n_triples = 0
+    for x, y, z in itertools.combinations(T_vals, 3):
+        w = x ^ y ^ z
+        # Verify A_D = {x, y, z, w} is a 2-dimensional affine subspace of F_2^n (4 distinct elements)
+        plane = {x, y, z, w}
+        check(len(plane) == 4, "triple affine span failed to have size 4")
+        # Linear parameterization (u1, u2) -> x ^ u1*(y^x) ^ u2*(z^x):
+        v1 = y ^ x
+        v2 = z ^ x
+        check(x ^ v1 == y and x ^ v2 == z and x ^ v1 ^ v2 == w, "affine plane coords mismatch")
+        # Quadratic phase q^-(u1, u2) = 2*u1*u2 (mod 4) => (-1)^{u1*u2} gives (+1,+1,+1,-1) on (x,y,z,w):
+        for u1 in (0, 1):
+            for u2 in (0, 1):
+                pt = x ^ (v1 if u1 else 0) ^ (v2 if u2 else 0)
+                s_plus = Fraction(1, 2)
+                s_minus = Fraction(-1, 2) if (u1 & u2) else Fraction(1, 2)
+                accum[pt] += s_plus + s_minus
+        # Optionally verify via full 4^n Pauli sum that BOTH |A_D^+> and |A_D^-> satisfy 2^{-M_2} == 1 (stabilizer!)
+        if check_pauli_stab:
+            for sign_w in (1, -1):
+                # 2*|A_D> has amplitudes in {0, +1, -1}; exact 2^{-M_2} = (1 / (2^n * 16^2)) * sum_{a,b} W^4
+                amps = [0] * ndim
+                amps[x] = 1
+                amps[y] = 1
+                amps[z] = 1
+                amps[w] = sign_w
+                pnum = 0
+                for a in range(ndim):
+                    vec = [amps[idx] * amps[idx ^ a] for idx in range(ndim)]
+                    h = 1
+                    while h < ndim:
+                        for i in range(0, ndim, h << 1):
+                            for j in range(i, i + h):
+                                u, v = vec[j], vec[j + h]
+                                vec[j] = u + v
+                                vec[j + h] = u - v
+                        h <<= 1
+                    pnum += sum(val * val * val * val for val in vec)
+                check(Fraction(pnum, ndim * (4 ** 4)) == Fraction(1, 1), "triple-plane term not stabilizer")
+        n_triples += 1
+
+    check(n_triples == (M * (M - 1) * (M - 2)) // 6, "triple count mismatch")
+    denom = ((M - 1) * (M - 2)) // 2
+    T_set = set(T_vals)
+    # Check exact amplitude equality: accum / denom == 1_T (which equals sqrt(M) * |T>)
+    for idx in range(ndim):
+        expected = Fraction(1) if idx in T_set else Fraction(0)
+        check(accum[idx] == expected * denom, f"triple-plane amplitude mismatch at idx={idx}")
+    # Squared l_1-norm = (2 * C(M, 3) / (sqrt(M) * C(M-1, 2)))^2 = (2 * n_triples)^2 / (M * denom^2)
+    l1_sq = Fraction((2 * n_triples) ** 2, M * denom * denom)
+    check(l1_sq == Fraction(4 * M, 9), f"squared l_1-norm {l1_sq} != 4M/9")
+    return l1_sq
+
+
 def check_3_stabilizer_fidelity_dichotomy() -> None:
     print("\n=== [3] Exact APN Stabilizer-Fidelity Dichotomy (Thm. 2) & Prop. 3 ===")
 
@@ -645,6 +767,9 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
         check(f_stab ** 3 <= Fraction(ep, 8 ** 3), f"Prop. 3 violated on {name}")
         sidon_gen = Fraction(4 * du * du, (4 * du - 1) * 8)
         check(f_stab <= sidon_gen, f"General delta-DU Sidon bound violated on {name}")
+        # Also cross-check fourth-moment fidelity bound F_stab^4 <= 2^{-M_2} = N_8 / M^4 (Note 11):
+        _, n8_val, _ = exact_subset_energy_and_n8(T_vals)
+        check(f_stab ** 4 <= Fraction(n8_val, 8 ** 4), f"F_stab^4 <= 2^(-M_2) failed on {name}")
         print(
             f"  m=3 (6q, {total_aff6} affine subspaces) {name:24s}: DU={du}, "
             f"exact F_stab={f_stab} == {exp_f_stab} (s={s_b}, |A|={a_b}) PASS"
@@ -658,6 +783,30 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
             d += 1
         check(4 * s * s <= 9 * (1 << d), f"Sidon inequality failed at s={s}, d={d}")
     print("  Exact integer Sidon inequality 4 s^2 <= 9 * 2^d checked for all 0 <= s <= 200 PASS")
+
+    # 3d. Verify Corollary 1 (exact triple-plane stabilizer decomposition & exact xi = 4M/9 for Sidon/APN!):
+    # (i) M=3 Sidon set T = {0, 1, 2} in F_2^2 (exact xi = 4/3, full Pauli stabilizer check on terms)
+    subs2 = enumerate_linear_subspaces(2)
+    f_m3, _, _ = exact_f_stab_subset([0, 1, 2], subs2)
+    check(f_m3 == Fraction(3, 4), f"M=3 Sidon F_stab={f_m3} != 3/4")
+    xi_m3 = verify_triple_plane_stabilizer_decomposition([0, 1, 2], 2, check_pauli_stab=True)
+    check(xi_m3 == Fraction(4, 3) and xi_m3 == Fraction(1, f_m3), "M=3 Sidon exact extent mismatch")
+    # (ii) m=2 APN Gold cube |Gamma_{k^3, 2}> (M=4, n=4; exact xi = 16/9, full 4^4 Pauli stab check)
+    T_k3_m2 = [(gf_cube(k, 2, IRRED_POLYS[2]) << 2) | k for k in range(4)]
+    xi_k3_m2 = verify_triple_plane_stabilizer_decomposition(T_k3_m2, 4, check_pauli_stab=True)
+    check(xi_k3_m2 == Fraction(16, 9), "m=2 k^3 exact extent != 16/9")
+    # (iii) m=3 APN Gold cube & inversion (M=8, n=6; 56 triples = 112 stabilizer terms, exact xi = 32/9)
+    for name, f_vals in (("k^3", f_cube3), ("inv", f_inv3)):
+        T_vals = [(f_vals[k] << 3) | k for k in range(8)]
+        xi_ub = verify_triple_plane_stabilizer_decomposition(T_vals, 6, check_pauli_stab=False)
+        check(xi_ub == Fraction(32, 9), f"m=3 {name} exact extent != 32/9")
+    # (iv) Non-Sidon subset M=5, n=4 (universal upper bound xi <= 20/9, full Pauli stab check)
+    xi_ns5 = verify_triple_plane_stabilizer_decomposition([0, 1, 2, 3, 4], 4, check_pauli_stab=True)
+    check(xi_ns5 == Fraction(20, 9), "M=5 universal triple-plane UB != 20/9")
+    print(
+        "  Corollary 1 triple-plane stabilizer decomposition (M=3 Sidon xi=4/3, m=2 k^3 xi=16/9, "
+        "m=3 k^3 & inv xi=32/9, M=5 UB 20/9): EXACT PASS"
+    )
 
 
 # =============================================================================
@@ -950,6 +1099,7 @@ def build_and_verify_neumann_certificate_zero_float(
         iters = step + 1
         if mx == 0:
             break
+    check(all(x == 0 for x in cur), f"Neumann iteration did not terminate within {max_K} steps")
     for i in range(n):
         check(vi[i] >= scale * end_vec[i], f"Neumann base inequality failed at state {i}")
     for i, trans in enumerate(rows):
@@ -1015,18 +1165,18 @@ def check_5_carry_automata_and_all_n_certificates(
             f"xi >= Omega(2^(0.{exp_scaled:05d} n)) PASS"
         )
 
-    # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0 & Table 3 checks
+    # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0, C-extent & Table 3 checks
     print("  [Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} & Zero-Gap All-n Sweeps]:")
     c_specs = (
-        # (r0, states, p, q, m2_scaled_1e5, exact_v0, tab3_K_100, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
-        (3, 12, 79, 10, 50907, 435171222, 43517, None, None, None, None, None),
-        (5, 55, 36, 5, 57600, 1532832910, 153283, None, None, None, None, None),
-        (7, 145, 137, 20, 61194, 595777796, 59578, 1, 29, 204, None, None),
-        (11, 595, 127, 20, 66662, 1063285555, 106329, 2, 94, 1123, 14, 76),
-        (13, 1128, 63, 10, 67232, 1553809249, 155381, 2, 75, 583, 15, 75),
+        # (r0, states, p, q, m2_scaled_1e5, c_xi_scaled_1e5, exact_v0, tab3_K_100, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
+        (3, 12, 79, 10, 50907, 12726, 435171222, 43517, None, None, None, None, None),
+        (5, 55, 36, 5, 57600, 14400, 1532832910, 153283, None, None, None, None, None),
+        (7, 145, 137, 20, 61194, 15298, 595777796, 59578, 1, 29, 204, None, None),
+        (11, 595, 127, 20, 66662, 16665, 1063285555, 106329, 2, 94, 1123, 14, 76),
+        (13, 1128, 63, 10, 67232, 16808, 1553809249, 155381, 2, 75, 583, 15, 75),
     )
     for (
-        r0, exp_states, p, q, m2_scaled, exp_v0, tab3_k_100,
+        r0, exp_states, p, q, m2_scaled, c_xi_scaled, exp_v0, tab3_k_100,
         b_block, exp_m_ex, exp_m0_cert, exp_b1_ex, exp_b1_cert,
     ) in c_specs:
         stC, rC, eC = build_m2_transfer_matrix(
@@ -1042,13 +1192,16 @@ def check_5_carry_automata_and_all_n_certificates(
         mu = Fraction(p, q)
         check(check_log2_ratio_lt(p, q, 400000 - 2 * m2_scaled, 100000), f"C_{r0} M2/n density LB failed")
         check(check_log2_ratio_gt(p, q, 400000 - 2 * (m2_scaled + 1), 100000), f"C_{r0} M2/n density UB failed")
+        # Certify stronger fourth-moment C-based extent exponent beta_{r0} = (4 - log2(p/q))/8 (Note 11):
+        check(check_log2_ratio_lt(p, q, 400000 - 8 * c_xi_scaled, 100000), f"C_{r0} C-extent LB failed")
+        check(check_log2_ratio_gt(p, q, 400000 - 8 * (c_xi_scaled + 1), 100000), f"C_{r0} C-extent UB failed")
 
         c_bits = r0.bit_length()
         if b_block is None:
             print(
                 f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT, mu={p}/{q}, "
                 f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
-                f"M_2/n >= 0.{m2_scaled:05d} - O(1/n) PASS"
+                f"M_2/n >= 0.{m2_scaled:05d}, C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
             )
             continue
 
@@ -1084,12 +1237,14 @@ def check_5_carry_automata_and_all_n_certificates(
                 m0_b1 += 1
             check(m0_b1 == exp_b1_cert, f"C_{r0} b=1 m0_cert={m0_b1} != {exp_b1_cert}")
             b1_ms = [m for m in range(1, m0_b1 + 1) if series[m] * (3 ** (2 * m + c_bits)) < (1 << (6 * m + c_bits))]
+            check(bool(b1_ms), f"C_{r0} has no b=1 crossing")
             check(b1_ms[0] == exp_b1_ex and b1_ms == list(range(exp_b1_ex, m0_b1 + 1)), f"GAP in b=1 sweep for r0={r0}")
             b1_note = f" [also zero-gap b=1: m>={exp_b1_ex} (n>={2*exp_b1_ex+c_bits}; cert >={m0_b1})]"
 
         print(
             f"    C_{r0:2d}: states={len(stC):4d}, BF m=0..4 EXACT, mu={p}/{q} < {thresh}, "
             f"v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, iters={iters:4d}), "
+            f"C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)), "
             f"ZERO-GAP b<={b_block} for ALL m>={m_ex} (n>={2*m_ex+c_bits}; sweep {m_ex}..{m0_cert}, "
             f"cert >={m0_cert}){b1_note} PASS"
         )
@@ -1102,6 +1257,31 @@ def check_5_carry_automata_and_all_n_certificates(
             check(len(set(hi_vals)) == (1 << m), f"injectivity failed r0={r0}, m={m}")
             check(max(hi_vals) < (1 << (m + c_bits)), f"bit-width overflow r0={r0}, m={m}")
     print("  Exact injective (m+c)|m output/input register-cut Schmidt pairs SR = 2^m (r0 in {3,5,7,11,13}, m=1..8): PASS")
+
+    # 5f. Exact 8-qubit interleaved MPS witness (r0=3, m=3, n=8; Finding 1 regression check):
+    # Bit indices: k0=0, k1=1, k2=2, y0=3, y1=4, y2=5, y3=6, y4=7; support T_{3,3} = {0,25,50,75,100,125,150,175}.
+    T_3_3 = [((3 * k) << 3) | k for k in range(8)]
+    check(T_3_3 == [0, 25, 50, 75, 100, 125, 150, 175], "T_{3,3} support mismatch")
+    _, _, du_3_3 = exact_subset_energy_and_n8(T_3_3)
+    check(du_3_3 == 4, f"expected DU(T_{{3,3}})=4, got {du_3_3}")
+    # Interleaved ordering (y0, k0, y1, k1, y2, k2, y3, y4) = (3, 0, 4, 1, 5, 2, 6, 7):
+    interleaved = (3, 0, 4, 1, 5, 2, 6, 7)
+    interleaved_ranks = [exact_schmidt_rank_subset(T_3_3, 8, interleaved[:cut]) for cut in range(1, 8)]
+    check(interleaved_ranks == [2, 2, 3, 3, 4, 3, 2], f"interleaved ranks mismatch: {interleaved_ranks}")
+    # Exhaustive rank distribution over all C(8, 3) = 56 three-qubit subsets:
+    rank_hist: dict[int, int] = {}
+    le3_subsets: list[tuple[int, ...]] = []
+    for sub in itertools.combinations(range(8), 3):
+        rk = exact_schmidt_rank_subset(T_3_3, 8, sub)
+        rank_hist[rk] = rank_hist.get(rk, 0) + 1
+        if rk <= 3:
+            le3_subsets.append(sub)
+    check(rank_hist == {3: 1, 4: 10, 5: 4, 6: 21, 7: 11, 8: 9}, f"56-subset rank hist mismatch: {rank_hist}")
+    check(le3_subsets == [(0, 3, 4)], f"expected unique rank<=3 subset {{k0,y0,y1}}=(0,3,4), got {le3_subsets}")
+    print(
+        "  Exact 8q MPS witness |Gamma_{3,3}>: interleaved (y0,k0,...,y4) ranks=[2,2,3,3,4,3,2]; "
+        "unique rank<=3 3-qubit subset={k0,y0,y1} => min single-qubit bond dim = 4 > r_0=3 PASS"
+    )
 
 
 def main() -> None:
