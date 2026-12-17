@@ -12,14 +12,16 @@ All mathematical verification predicates, sampling, and carry-automaton
 certificates use exact integer / Fraction arithmetic with explicit
 RuntimeError checks (zero bare assert statements), accompanied by a
 syntactic AST regression safeguard covering the enumerated forms
-(bare assert statements, float literals, true-division '/', negative
-exponent literals, and math/random imports or .sample calls).
+(bare assert statements, float literals and names, true-division '/' and '/=',
+unary-negative exponent literals in '**', '**=', and pow(), and
+math/random/operator imports or .sample/.truediv attribute accesses).
 """
 from __future__ import annotations
 
 import ast
 from collections import deque
 from fractions import Fraction
+import hashlib
 import itertools
 import time
 
@@ -1452,17 +1454,17 @@ def check_5_carry_automata_and_all_n_certificates(
             res_r0.append((ep_m, n8_m))
         direct_paired[r0] = res_r0
 
-    # 5c. Paired S_4-reduced additive-energy transfer matrices B_{r0} + exact v_0 & Table 3 checks
+    # 5c. Paired S_4-reduced additive-energy transfer matrices B_{r0} + exact v_0, full-vector SHA-256 & Table 3 checks
     print("  [Paired S_4-reduced additive-energy transfer matrices B_{r0}]:")
     b_specs = (
-        # (r0, states, bfs_depth, p, q, exp_scaled_1e5, exact_v0, tab3_K_100)
-        (3, 11, 4, 57, 10, 8150, 420914616, 42091),
-        (5, 42, 6, 11, 2, 9009, 244629167, 24463),
-        (7, 104, 6, 107, 20, 9674, 328451772, 32845),
-        (11, 361, 8, 26, 5, 10358, 284827154, 28483),
-        (13, 592, 8, 103, 20, 10590, 642350073, 64235),
+        # (r0, states, bfs_depth, p, q, exp_scaled_1e5, exact_v0, tab3_K_100, full_v_sha256)
+        (3, 11, 4, 57, 10, 8150, 420914616, 42091, "93eefc78fe54397815b4fd968aea66aa0150ba1ca7bea461dc7cf825a377d0d1"),
+        (5, 42, 6, 11, 2, 9009, 244629167, 24463, "e641a1e378879cbb5e2f0c617c549ad26f5c7ea0afda09a16b8b2f87ee9f30a6"),
+        (7, 104, 6, 107, 20, 9674, 328451772, 32845, "bfd217274ce5ed0770b0127e01a90a89885edbae8dee17d5123836ab47fadcc3"),
+        (11, 361, 8, 26, 5, 10358, 284827154, 28483, "ac80e733eb2386699d4316c958fe38e88ea101d0cc2501a3700770fbdf7fd7e8"),
+        (13, 592, 8, 103, 20, 10590, 642350073, 64235, "dd28788025847453188d7b4638666ca41edf0e59f6c090c4b988d6d4bed83e69"),
     )
-    for r0, exp_states, exp_depth, p, q, exp_scaled, exp_v0, tab3_k_100 in b_specs:
+    for r0, exp_states, exp_depth, p, q, exp_scaled, exp_v0, tab3_k_100, exp_v_sha in b_specs:
         stB, rB, eB = build_energy_transfer_matrix(r0, paired=True)
         check(len(stB) == exp_states, f"|B_{r0}|={len(stB)} != {exp_states}")
         depthB = compute_bfs_depth(rB)
@@ -1473,6 +1475,8 @@ def check_5_carry_automata_and_all_n_certificates(
             check(seriesB[m] == direct_paired[r0][m][0], f"B_{r0} direct subset mismatch m={m}")
         K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rB, eB, p, q)
         check(vi[0] == exp_v0, f"B_{r0} v_0={vi[0]} != {exp_v0}")
+        v_sha = hashlib.sha256(",".join(str(x) for x in vi).encode("ascii")).hexdigest()
+        check(v_sha == exp_v_sha, f"B_{r0} full-vector SHA-256 mismatch: {v_sha} != {exp_v_sha}")
         check_rounded_2dec_fraction(K_const, tab3_k_100)
         mu = Fraction(p, q)
         for m in range(0, 16):
@@ -1481,22 +1485,22 @@ def check_5_carry_automata_and_all_n_certificates(
         check(check_log2_ratio_gt(p, q, 300000 - 6 * (exp_scaled + 1), 100000), f"B_{r0} xi exponent UB failed")
         print(
             f"    B_{r0:2d}: states={len(stB):3d} (depth={depthB}), direct m=0..{m_bf_max} + S_4 lumpability EXACT, "
-            f"mu={p}/{q}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
+            f"mu={p}/{q}, v_0={vi[0]} (sha256={v_sha[:12]}.., K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
             f"xi = Omega(2^(0.{exp_scaled:05d} n)) PASS"
         )
 
-    # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0, C-extent & Table 3 checks
+    # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0, full-vector SHA-256, C-extent & Table 3
     print("  [Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} & Zero-Gap All-n Sweeps]:")
     c_specs = (
-        # (r0, states, bfs_depth, p, q, m2_scaled_1e5, c_xi_scaled_1e5, exact_v0, tab3_K_100, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
-        (3, 12, 4, 79, 10, 50907, 12726, 435171222, 43517, None, None, None, None, None),
-        (5, 55, 6, 36, 5, 57600, 14400, 1532832910, 153283, None, None, None, None, None),
-        (7, 145, 6, 137, 20, 61194, 15298, 595777796, 59578, 1, 29, 204, None, None),
-        (11, 595, 8, 127, 20, 66662, 16665, 1063285555, 106329, 2, 94, 1123, 14, 76),
-        (13, 1128, 8, 63, 10, 67232, 16808, 1553809249, 155381, 2, 75, 583, 15, 75),
+        # (r0, states, bfs_depth, p, q, m2_scaled_1e5, c_xi_scaled_1e5, exact_v0, tab3_K_100, full_v_sha256, b_block, m_ex, m0_cert, b1_m_ex, b1_m0_cert)
+        (3, 12, 4, 79, 10, 50907, 12726, 435171222, 43517, "f3affd48f89a18d63cf60b3b18983b1cc582f785531b5db3f3b3ead5d531efbd", None, None, None, None, None),
+        (5, 55, 6, 36, 5, 57600, 14400, 1532832910, 153283, "8db5f27173779c97b25b0fe2a7805da6e7ffe7024f23bccc1e48b8843f482c8b", None, None, None, None, None),
+        (7, 145, 6, 137, 20, 61194, 15298, 595777796, 59578, "be3763b4054c36a413534a725566aed8c22da82f001437e192046746ff672fb7", 1, 29, 204, None, None),
+        (11, 595, 8, 127, 20, 66662, 16665, 1063285555, 106329, "d5dfa55f3f41847030afc5f406e6792340f9995045c665adc514821df4e1f856", 2, 94, 1123, 14, 76),
+        (13, 1128, 8, 63, 10, 67232, 16808, 1553809249, 155381, "fa9fd0ffb7bfc773de0fef5530bb23dc25d0e5c7ada49eb5cca0e16541758e3f", 2, 75, 583, 15, 75),
     )
     for (
-        r0, exp_states, exp_depth, p, q, m2_scaled, c_xi_scaled, exp_v0, tab3_k_100,
+        r0, exp_states, exp_depth, p, q, m2_scaled, c_xi_scaled, exp_v0, tab3_k_100, exp_v_sha,
         b_block, exp_m_ex, exp_m0_cert, exp_b1_ex, exp_b1_cert,
     ) in c_specs:
         # Full 1,344-permutation AGL(3,2) canonicalization check enabled for ALL five multipliers (1,935 states total).
@@ -1514,6 +1518,8 @@ def check_5_carry_automata_and_all_n_certificates(
         check(series_bf[1] == 16, f"C_{r0} m=1 affine-line stabilizer check failed: N8={series_bf[1]} != 16")
         K_const, vi, iters = build_and_verify_neumann_certificate_zero_float(rC, eC, p, q)
         check(vi[0] == exp_v0, f"C_{r0} v_0={vi[0]} != {exp_v0}")
+        v_sha = hashlib.sha256(",".join(str(x) for x in vi).encode("ascii")).hexdigest()
+        check(v_sha == exp_v_sha, f"C_{r0} full-vector SHA-256 mismatch: {v_sha} != {exp_v_sha}")
         check_rounded_2dec_fraction(K_const, tab3_k_100)
         mu = Fraction(p, q)
         check(check_log2_ratio_lt(p, q, 400000 - 2 * m2_scaled, 100000), f"C_{r0} d_C asymptotic density LB failed")
@@ -1526,7 +1532,7 @@ def check_5_carry_automata_and_all_n_certificates(
         if b_block is None:
             print(
                 f"    C_{r0:2d}: states={len(stC):4d} (depth={depthC}), direct m=0..{m_bf_max} + AGL(3,2) 1344 & lumpability EXACT "
-                f"(m=1 N8=16), mu={p}/{q}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
+                f"(m=1 N8=16), mu={p}/{q}, v_0={vi[0]} (sha256={v_sha[:12]}.., K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
                 f"liminf M_2/n >= 0.{m2_scaled:05d}, C-xi = Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
             )
             continue
@@ -1569,7 +1575,7 @@ def check_5_carry_automata_and_all_n_certificates(
 
         print(
             f"    C_{r0:2d}: states={len(stC):4d} (depth={depthC}), direct m=0..{m_bf_max} + AGL(3,2) 1344 & lumpability EXACT, "
-            f"mu={p}/{q} < {thresh}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
+            f"mu={p}/{q} < {thresh}, v_0={vi[0]} (sha256={v_sha[:12]}.., K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
             f"C-xi = Omega(2^(0.{c_xi_scaled:05d} n)), "
             f"ZERO-GAP b<={b_block} for ALL m>={m_ex} (n=2m+{c_bits}>={2*m_ex+c_bits}; sweep {m_ex}..{m0_cert}, "
             f"cert >={m0_cert}){b1_note} PASS"
