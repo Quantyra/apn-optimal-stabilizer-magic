@@ -80,6 +80,7 @@ def check_rounded_4dec_m2(m: int, n8: int, d_scaled_1e4: int) -> None:
     Handles both exact integers (when n8 is a power of 2) and non-integer strict rounding intervals:
         (2d - 1) / 20000 < 4m - log2(n8) < (2d + 1) / 20000.
     """
+    check(n8 > 0, "N8 must be strictly positive")
     if (n8 & (n8 - 1)) == 0:
         exact_m2 = 4 * m - (n8.bit_length() - 1)
         check(exact_m2 * 10000 == d_scaled_1e4, f"exact M_2 mismatch at m={m}, n8={n8}")
@@ -141,6 +142,14 @@ def check_0_static_ast_safeguard() -> None:
                 check(not isinstance(node.right.op, ast.USub), "negative exponent literal forbidden")
         if isinstance(node, ast.AugAssign):
             check(not isinstance(node.op, ast.Div), "true-division '/=' forbidden")
+            if isinstance(node.op, ast.Pow):
+                check(
+                    not (
+                        isinstance(node.value, ast.UnaryOp)
+                        and isinstance(node.value.op, ast.USub)
+                    ),
+                    "negative augmented exponent forbidden",
+                )
         if isinstance(node, ast.Import):
             for alias in node.names:
                 check(alias.name not in ("math", "random"), f"import {alias.name} forbidden")
