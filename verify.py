@@ -143,14 +143,20 @@ def check_0_static_ast_safeguard() -> None:
                 )
         if isinstance(node, ast.Import):
             for alias in node.names:
-                check(alias.name not in ("math", "random"), f"import {alias.name} forbidden")
+                check(alias.name not in ("math", "random", "operator"), f"import {alias.name} forbidden")
         if isinstance(node, ast.ImportFrom):
-            check(node.module not in ("math", "random"), f"from {node.module} import ... forbidden")
+            check(node.module not in ("math", "random", "operator"), f"from {node.module} import ... forbidden")
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "pow":
+            check(len(node.args) >= 2, "pow() requires at least 2 args")
+            check(
+                not (isinstance(node.args[1], ast.UnaryOp) and isinstance(node.args[1].op, ast.USub)),
+                "negative exponent literal in pow() forbidden",
+            )
         if isinstance(node, ast.Attribute):
-            check(node.attr != "sample", "Random.sample forbidden (uses internal float log/ceil)")
+            check(node.attr not in ("sample", "truediv"), f"attribute {node.attr} forbidden")
     float_names = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "float"]
     check(len(float_names) == 1, f"expected 1 'float' AST Name (this audit), got {len(float_names)}")
-    print("  PASS: 0 asserts, 0 float literals, 0 '/' ops, 0 math imports, 0 Random.sample calls.")
+    print("  PASS: 0 asserts, 0 float literals, 0 '/' or '/=' ops, 0 negative pow literals, 0 math/random/operator imports.")
 
 
 # =============================================================================
@@ -452,12 +458,10 @@ def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
         _, n8, _ = exact_subset_energy_and_n8(T_vals)
         p_exact = exact_full_pauli_2_neg_m2(T_vals, n)
         check(p_exact == Fraction(n8, M ** 4), f"Pauli Walsh mismatch on Gamma_{{3,{m}}}")
-        if m <= 1:
-            check(exact_operator_pauli_2_neg_m2(T_vals, n) == p_exact, f"Operator P_{{a,b}} mismatch on Gamma_{{3,{m}}}")
+        check(exact_operator_pauli_2_neg_m2(T_vals, n) == p_exact, f"Operator P_{{a,b}} mismatch on Gamma_{{3,{m}}}")
         rm_cnt = count_rm13_8tuples_direct(T_vals, n, rm13)
         check(rm_cnt == n8, f"RM(1,3) count mismatch on Gamma_{{3,{m}}}")
-        op_note = " + operator P_{a,b}" if m <= 1 else ""
-        print(f"  |Gamma_{{3,{m}}}> (n={n}q, 4^n={1 << (2 * n):4d} Paulis): Walsh{op_note} == Gowers-U^3 == RM(1,3) (N8={n8}) PASS")
+        print(f"  |Gamma_{{3,{m}}}> (n={n}q, 4^n={1 << (2 * n):4d} Paulis): Walsh + operator P_{{a,b}} == Gowers-U^3 == RM(1,3) (N8={n8}) PASS")
 
     # Arbitrary non-power-of-2 subsets T at n = 4, 6 using pure-integer sample_distinct (ZERO floats!)
     rng = IntPRNG(20261217)
@@ -538,9 +542,27 @@ def check_1_pauli_gowers_and_ccz_clifford(rm13: set[int]) -> None:
 def check_2_apn_optimality_and_table1() -> None:
     print("\n=== [2] Strengthened Energy Bounds (Thm. 1), Families (Thm. 3) & Complete Table 1 ===")
 
-    # Displayed 4-decimal M_2 entries in Table 1 (scaled by 10^4):
-    table1_m2_k3 = {2: 15406, 3: 33561, 4: 52721, 5: 72318, 6: 92121, 7: 112023, 8: 131975, 9: 151951}
-    table1_m2_inv = {2: 0, 3: 33561, 4: 46917, 5: 72318, 6: 90425, 7: 112023, 8: 131531, 9: 151951}
+    # Literal Table 1 integer fixtures (SR, E_+, N_8) and 4-decimal M_2 entries (scaled by 10^4):
+    table1_k3 = {
+        2: (2, 40, 88, 15406),
+        3: (8, 176, 400, 33561),
+        4: (6, 736, 1696, 52721),
+        5: (32, 3008, 6976, 72318),
+        6: (22, 12160, 28288, 92121),
+        7: (128, 48896, 113920, 112023),
+        8: (86, 196096, 457216, 131975),
+        9: (512, 785408, 1831936, 151951),
+    }
+    table1_inv = {
+        2: (4, 64, 256, 0),
+        3: (8, 176, 400, 33561),
+        4: (16, 856, 2536, 46917),
+        5: (32, 3008, 6976, 72318),
+        6: (64, 12664, 31816, 90425),
+        7: (128, 48896, 113920, 112023),
+        8: (256, 198136, 471496, 131531),
+        9: (512, 785408, 1831936, 151951),
+    }
 
     print("  [Gold cube |Gamma_{k^3, m}>, m = 2..9]:")
     for m in range(2, 10):
@@ -549,16 +571,17 @@ def check_2_apn_optimality_and_table1() -> None:
         f_vals = [gf_cube(k, m, poly) for k in range(M)]
         T_vals = [(f_vals[k] << m) | k for k in range(M)]
         ep, n8, du = exact_subset_energy_and_n8(T_vals)
+        exp_sr_lit, exp_ep_lit, exp_n8_lit, exp_m2_lit = table1_k3[m]
         check(du == 2, f"Gold cube m={m} not APN: du={du}")
-        check(ep == 3 * M * M - 2 * M, f"Gold cube m={m} E_+ mismatch")
-        check(n8 == 7 * M * M - 6 * M, f"Gold cube m={m} N_8 mismatch")
+        check(ep == 3 * M * M - 2 * M and ep == exp_ep_lit, f"Gold cube m={m} E_+ mismatch")
+        check(n8 == 7 * M * M - 6 * M and n8 == exp_n8_lit, f"Gold cube m={m} N_8 mismatch")
         im_sz = len(set(f_vals))
         exp_im = M if (m & 1) else ((M + 2) // 3)
-        check(im_sz == exp_im, f"Gold cube m={m} SR={im_sz} != {exp_im}")
-        check_rounded_4dec_m2(m, n8, table1_m2_k3[m])
+        check(im_sz == exp_im and im_sz == exp_sr_lit, f"Gold cube m={m} SR={im_sz} != {exp_im}")
+        check_rounded_4dec_m2(m, n8, exp_m2_lit)
         print(
             f"    m={m} (n={2*m:2d}q): DU=2, SR={im_sz:3d}, E_+={ep:7d}, N_8={n8:8d}, "
-            f"M_2~{table1_m2_k3[m] // 10000}.{table1_m2_k3[m] % 10000:04d} [EXACT APN & TABLE 1]"
+            f"M_2~{exp_m2_lit // 10000}.{exp_m2_lit % 10000:04d} [EXACT APN & TABLE 1]"
         )
 
     # Second Gold power k^5 (i=2): APN iff gcd(2, m) == 1 (odd m)
@@ -581,20 +604,22 @@ def check_2_apn_optimality_and_table1() -> None:
         check(len(set(f_vals)) == M, f"field inversion m={m} not bijective")
         T_vals = [(f_vals[k] << m) | k for k in range(M)]
         ep, n8, du = exact_subset_energy_and_n8(T_vals)
+        exp_sr_lit, exp_ep_lit, exp_n8_lit, exp_m2_lit = table1_inv[m]
+        check(M == exp_sr_lit, f"inv m={m} SR literal mismatch")
         if m & 1:
             check(du == 2, f"inv odd m={m} du={du}")
-            check(ep == 3 * M * M - 2 * M, f"inv odd m={m} E_+ mismatch")
-            check(n8 == 7 * M * M - 6 * M, f"inv odd m={m} N_8 mismatch")
+            check(ep == 3 * M * M - 2 * M and ep == exp_ep_lit, f"inv odd m={m} E_+ mismatch")
+            check(n8 == 7 * M * M - 6 * M and n8 == exp_n8_lit, f"inv odd m={m} N_8 mismatch")
             tag = "ODD  (EXACT APN)"
         else:
             check(du == 4, f"inv even m={m} du={du}")
-            check(ep == 3 * M * M + 6 * M - 8, f"inv even m={m} E_+ mismatch")
-            check(n8 == 7 * M * M + 50 * M - 56, f"inv even m={m} N_8 mismatch")
+            check(ep == 3 * M * M + 6 * M - 8 and ep == exp_ep_lit, f"inv even m={m} E_+ mismatch")
+            check(n8 == 7 * M * M + 50 * M - 56 and n8 == exp_n8_lit, f"inv even m={m} N_8 mismatch")
             tag = "EVEN (EXACT F_4)" + (" [RIJNDAEL]" if m == 8 else "")
-        check_rounded_4dec_m2(m, n8, table1_m2_inv[m])
+        check_rounded_4dec_m2(m, n8, exp_m2_lit)
         print(
             f"    m={m} (n={2*m:2d}q): DU={du}, SR={M:3d}, E_+={ep:7d}, N_8={n8:8d}, "
-            f"M_2~{table1_m2_inv[m] // 10000}.{table1_m2_inv[m] % 10000:04d} [{tag}]"
+            f"M_2~{exp_m2_lit // 10000}.{exp_m2_lit % 10000:04d} [{tag}]"
         )
 
     # Exhaustive strict iff verification over ALL 256 functions at m=2 + 100 random at m=3,4
@@ -841,7 +866,7 @@ def verify_non_sidon_plane_collapse(
 
 
 def check_3_stabilizer_fidelity_dichotomy() -> None:
-    print("\n=== [3] Exact APN Stabilizer-Fidelity Dichotomy (Thm. 2) & Prop. 3 ===")
+    print("\n=== [3] APN Stabilizer-Fidelity Dichotomy via Affine-Subspace Maximization (Prop. 3(1), Thm. 2, Cor. 1) ===")
 
     # 3a. Exhaustive m = 2 (n = 4): all 256 functions vs all 307 affine subspaces of F_2^4
     subs4 = enumerate_linear_subspaces(4)
@@ -896,14 +921,24 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
             f"F_stab={f_stab} == {exp_f_stab} (s={s_b}, |A|={a_b}) PASS"
         )
 
-    # 3c. Verify Sidon arithmetic inequality 4 s^2 <= 9 * 2^d for all 0 <= s <= 200
+    # 3c. Verify Sidon arithmetic inequality 4 s^2 <= 9 * 2^d (delta=2, 0 <= s <= 200)
+    # and delta=4 power-of-2 tightening s^2 <= 4 * 2^d for all 0 <= s <= 22 (first exception s=23, d=7: 529 > 512)
     for s in range(0, 201):
         rhs_min = (s * (s - 1)) // 2 + 1
         d = 0
         while (1 << d) < rhs_min:
             d += 1
         check(4 * s * s <= 9 * (1 << d), f"Sidon inequality failed at s={s}, d={d}")
-    print("  Exact integer Sidon inequality 4 s^2 <= 9 * 2^d checked for all 0 <= s <= 200 PASS")
+    for s in range(0, 23):
+        d = 0
+        while 4 * (1 << d) < s * s - s + 4:
+            d += 1
+        check(s * s <= 4 * (1 << d), f"delta=4 tightening failed at s={s}, d={d}")
+    d23 = 0
+    while 4 * (1 << d23) < 23 * 23 - 23 + 4:
+        d23 += 1
+    check(d23 == 7 and 23 * 23 > 4 * (1 << d23), "expected first delta=4 exception at s=23, d=7")
+    print("  Exact integer Sidon inequalities checked (delta=2: s<=200; delta=4: s<=22 exact, first exc. s=23, d=7) PASS")
 
     # 3d. Verify Corollary 1 (exact triple-plane stabilizer decomposition & exact xi = 4M/9 for Sidon/APN!):
     # (i) M=3 Sidon set T = {0, 1, 2} in F_2^2 (exact xi = 4/3, full Pauli stabilizer check on terms)
@@ -1447,7 +1482,7 @@ def check_5_carry_automata_and_all_n_certificates(
         print(
             f"    B_{r0:2d}: states={len(stB):3d} (depth={depthB}), direct m=0..{m_bf_max} + S_4 lumpability EXACT, "
             f"mu={p}/{q}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
-            f"xi >= Omega(2^(0.{exp_scaled:05d} n)) PASS"
+            f"xi = Omega(2^(0.{exp_scaled:05d} n)) PASS"
         )
 
     # 5d. Paired AGL(3,2)-reduced Gowers-U^3 transfer matrices C_{r0} + exact v_0, C-extent & Table 3 checks
@@ -1492,7 +1527,7 @@ def check_5_carry_automata_and_all_n_certificates(
             print(
                 f"    C_{r0:2d}: states={len(stC):4d} (depth={depthC}), direct m=0..{m_bf_max} + AGL(3,2) 1344 & lumpability EXACT "
                 f"(m=1 N8=16), mu={p}/{q}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
-                f"liminf M_2/n >= 0.{m2_scaled:05d}, C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
+                f"liminf M_2/n >= 0.{m2_scaled:05d}, C-xi = Omega(2^(0.{c_xi_scaled:05d} n)) PASS"
             )
             continue
 
@@ -1535,7 +1570,7 @@ def check_5_carry_automata_and_all_n_certificates(
         print(
             f"    C_{r0:2d}: states={len(stC):4d} (depth={depthC}), direct m=0..{m_bf_max} + AGL(3,2) 1344 & lumpability EXACT, "
             f"mu={p}/{q} < {thresh}, v_0={vi[0]} (K~{tab3_k_100 // 100}.{tab3_k_100 % 100:02d}, t*={iters:4d}), "
-            f"C-xi >= Omega(2^(0.{c_xi_scaled:05d} n)), "
+            f"C-xi = Omega(2^(0.{c_xi_scaled:05d} n)), "
             f"ZERO-GAP b<={b_block} for ALL m>={m_ex} (n=2m+{c_bits}>={2*m_ex+c_bits}; sweep {m_ex}..{m0_cert}, "
             f"cert >={m0_cert}){b1_note} PASS"
         )
