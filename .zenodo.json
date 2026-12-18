@@ -99,15 +99,16 @@
       "relation": "references"
     },
     {
-      "identifier": "https://github.com/Quantyra/apn-optimal-stabilizer-magic/tree/v2.0.0",
-      "scheme": "url",
-      "relation": "isSupplementedBy"
-    },
-    {
       "identifier": "10.5281/zenodo.25362444",
       "scheme": "doi",
       "relation": "isNewVersionOf"
+    },
+    {
+      "identifier": "https://github.com/Quantyra/apn-optimal-stabilizer-magic/tree/v2.0.0",
+      "scheme": "url",
+      "relation": "isSupplementedBy"
     }
   ],
-  "publication_date": "2026-12-18"
+  "publication_date": "2026-12-18",
+  "doi": "10.5281/zenodo.25378142"
 }

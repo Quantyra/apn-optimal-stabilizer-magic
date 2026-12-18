@@ -7,10 +7,11 @@ authors:
     affiliation: Quantyra Inc.
     orcid: "https://orcid.org/0009-0002-9123-7435"
 version: "2.0.0"
+doi: "10.5281/zenodo.25378142"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.25362443"
-    description: "Zenodo Concept DOI representing all versions (v1.0.0 archived at 10.5281/zenodo.25362444; v2.0.0 version DOI pending archival)"
+    description: "Zenodo Concept DOI representing all versions (v1.0.0 archived at 10.5281/zenodo.25362444; v2.0.0 archived at 10.5281/zenodo.25378142)"
 license: CC-BY-4.0
 url: "https://github.com/Quantyra/apn-optimal-stabilizer-magic"
 repository-code: "https://github.com/Quantyra/apn-optimal-stabilizer-magic"
@@ -26,8 +27,9 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0002-9123-7435"
   version: "2.0.0"
   year: 2026
+  doi: "10.5281/zenodo.25378142"
   identifiers:
     - type: doi
       value: "10.5281/zenodo.25362443"
-      description: "Zenodo Concept DOI (supersedes v1.0.0 at 10.5281/zenodo.25362444; v2.0.0 version DOI pending archival)"
+      description: "Zenodo Concept DOI (supersedes v1.0.0 at 10.5281/zenodo.25362444; v2.0.0 archived at 10.5281/zenodo.25378142)"
   notes: "Version 2.0.0 informal AI-assisted mathematical preprint (superseding v1.0.0, doi:10.5281/zenodo.25362444, under Concept DOI 10.5281/zenodo.25362443) with exact integer/Fraction executable Python checks; not Lean-formalized or peer-reviewed; ordinary BPP versus BQP remains strictly open."
