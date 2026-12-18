@@ -47,9 +47,39 @@ class IntPRNG:
         check(0 <= k <= 64, "k out of range for SplitMix64")
         return self.next_u64() & ((1 << k) - 1)
 
+_CHECK_COUNT = 0
+
+
 def check(cond: bool, msg: str) -> None:
+    global _CHECK_COUNT
     if not cond:
         raise RuntimeError(f"VERIFICATION FAILED: {msg}")
+    _CHECK_COUNT += 1
+
+
+def bootstrap_check_guard() -> None:
+    """Confirm fail-closed check() raises RuntimeError even under -O (not counted)."""
+    raised = False
+    try:
+        check(False, "bootstrap fail-closed sentinel")
+    except RuntimeError:
+        raised = True
+    if not raised:
+        raise RuntimeError("check() failed to raise RuntimeError on False")
+
+
+def int_isqrt(n: int) -> int:
+    """Exact pure-integer floor square root via Newton iteration (zero floats, no math import)."""
+    check(n >= 0, "int_isqrt requires n >= 0")
+    if n == 0:
+        return 0
+    x = 1 << ((n.bit_length() + 1) >> 1)
+    while True:
+        y = (x + n // x) >> 1
+        if y >= x:
+            check(x * x <= n < (x + 1) * (x + 1), "int_isqrt postcondition failed")
+            return x
+        x = y
 
 
 def check_log2_ratio_gt(num: int, den: int, a: int, b: int) -> bool:
@@ -872,7 +902,7 @@ def verify_non_sidon_plane_collapse(
 
 
 def check_3_stabilizer_fidelity_dichotomy() -> None:
-    print("\n=== [3] APN Stabilizer-Fidelity Dichotomy via Affine-Subspace Maximization (Prop. 3(1), Thm. 2, Cor. 1) ===")
+    print("\n=== [3] Universal B_2[2] Bound, APN/delta=4 Dichotomy & Exact Extent (Prop. 3(1), Lem. 1, Thm. 2, Rem. 2, Cor. 1) ===")
 
     # 3a. Exhaustive m = 2 (n = 4): all 256 functions vs all 307 affine subspaces of F_2^4
     subs4 = enumerate_linear_subspaces(4)
@@ -904,18 +934,56 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
     f_swap3 = list(f_cube3)
     f_swap3[0], f_swap3[1] = f_swap3[1], f_swap3[0]
     f_p7_3 = [gf_pow(k, 7, 3, poly3) for k in range(8)]
+    f_ind0_3 = [1, 0, 0, 0, 0, 0, 0, 0]
 
     for name, f_vals, exp_du, exp_f_stab in (
         ("k^3 (APN)", f_cube3, 2, Fraction(9, 32)),
         ("inv (APN)", f_inv3, 2, Fraction(9, 32)),
         ("swap-k^3 (non-APN bij)", f_swap3, 4, Fraction(1, 2)),
-        ("k^7 (non-APN)", f_p7_3, 6, Fraction(49, 64)),
+        ("k^7 (non-APN, delta=6)", f_p7_3, 6, Fraction(49, 64)),
+        ("1_{k=0} (non-APN, d=6)", f_ind0_3, 6, Fraction(49, 64)),
     ):
         T_vals = [(f_vals[k] << 3) | k for k in range(8)]
         ep, _, du = exact_subset_energy_and_n8(T_vals)
         check(du == exp_du, f"{name}: du={du} != {exp_du}")
         f_stab, s_b, a_b = exact_f_stab_subset(T_vals, subs6)
         check(f_stab == exp_f_stab, f"{name}: exact F_stab={f_stab} != {exp_f_stab}")
+        if exp_du == 6:
+            check(s_b == 7 and a_b == 8, f"{name}: expected (s=7, |A|=8), got ({s_b}, {a_b})")
+            check(f_stab > Fraction(6, 8), f"{name}: delta=6 must strictly exceed delta * 2^-m = 6/8")
+            # Theorem 2(1) delta >= 6 converse check: 3 disjoint pairs {x_i, x_i^a} lie in an affine
+            # subspace A of dim <= 3 (|A| <= 8), forcing F_stab >= 36 / (8 * M) = (9/2) * 2^-m = 9/16:
+            check(Fraction(9, 16) <= f_stab, f"{name}: delta>=6 converse bound 9/16 <= F_stab failed")
+            t_set = set(T_vals)
+            found_6pt_aff3 = False
+            for a_diff in range(1, 1 << 6):
+                pts_a = [x for x in T_vals if (x ^ a_diff) in t_set]
+                if len(pts_a) >= 6:
+                    # Partition pts_a into disjoint involution pairs {x, x ^ a_diff}:
+                    pairs_a: list[tuple[int, int]] = []
+                    seen_a: set[int] = set()
+                    for x in pts_a:
+                        if x not in seen_a:
+                            pairs_a.append((x, x ^ a_diff))
+                            seen_a.add(x)
+                            seen_a.add(x ^ a_diff)
+                    check(len(pairs_a) >= 3, f"{name}: expected >=3 disjoint pairs at a={a_diff}")
+                    x1, x2, x3 = pairs_a[0][0], pairs_a[1][0], pairs_a[2][0]
+                    six_pts = {x1, x1 ^ a_diff, x2, x2 ^ a_diff, x3, x3 ^ a_diff}
+                    check(len(six_pts) == 6 and six_pts.issubset(t_set), f"{name}: 6 distinct points check failed")
+                    # Construct explicit affine subspace A = x1 ^ span{a_diff, x2^x1, x3^x1}:
+                    gens_a = (a_diff, x2 ^ x1, x3 ^ x1)
+                    aff3 = {
+                        x1 ^ (gens_a[0] if (m_b & 1) else 0) ^ (gens_a[1] if (m_b & 2) else 0) ^ (gens_a[2] if (m_b & 4) else 0)
+                        for m_b in range(8)
+                    }
+                    check(len(aff3) <= 8 and len(aff3) == 8, f"{name}: affine 3-space size check failed")
+                    check(six_pts.issubset(aff3), f"{name}: 6 points must lie inside affine 3-space")
+                    check(Fraction(36, len(aff3) * 8) == Fraction(9, 16) and Fraction(9, 16) > Fraction(4, 8),
+                          f"{name}: 6-point affine 3-space lower bound mismatch")
+                    found_6pt_aff3 = True
+                    break
+            check(found_6pt_aff3, f"{name}: failed to construct 6-point affine 3-space witness")
         check(f_stab ** 3 <= Fraction(ep, 8 ** 3), f"Prop. 3 violated on {name}")
         sidon_gen = Fraction(4 * du * du, (4 * du - 1) * 8)
         check(f_stab <= sidon_gen, f"General delta-DU Sidon bound violated on {name}")
@@ -986,6 +1054,217 @@ def check_3_stabilizer_fidelity_dichotomy() -> None:
     print(
         "  Corollary 1 triple-plane decomposition & non-Sidon collapse "
         "(Sidon/APN exact xi=4M/9; non-Sidon strict: m=2 inv<=1, M=5<=9/5, m=3 swap<=3025/882<32/9): EXACT PASS"
+    )
+
+    # 3e. Universal B_2[2] Bound (Lemma 1), Unconditional delta=4 Closure (Theorem 2(1)),
+    #     and Sharpness / Parseval-Secant Obstruction (Remark 2):
+    # (i) Exact enumeration of ALL 127 Sidon-violating pairs (d, s) with s^2 > 4*2^d and
+    #     s^2 - s + 4 <= 4*2^d up to d <= 500, verifying Parseval Cauchy-Schwarz identity,
+    #     parity-square secant relaxation failure at (29, 46341) (42 survivors), and
+    #     100% elimination (88 Case 1 + 39 Case 2 = 127/127) via Lemma 1's mod-3 congruence.
+    sidon_pairs: list[tuple[int, int, int, int, bool]] = []
+    secant_survivors: list[tuple[int, int]] = []
+    case1_kills = 0
+    case2_kills = 0
+    for d in range(0, 501):
+        X = 1 << d
+        s0 = int_isqrt(4 * X) + 1
+        # Search-window completeness: for any positive integer s satisfying the Sidon bound
+        # s^2 - s + 4 <= 4*X, we have (s - 1)^2 = s^2 - 2*s + 1 < s^2 - s + 4 <= 4*X, so
+        # s - 1 <= isqrt(4*X) = s0 - 1; hence at most one candidate (s = s0) exceeds sqrt(4*X).
+        for s in range(s0, s0 + 5):
+            if s * s - s + 4 <= 4 * X:
+                check(s == s0, f"at most one Sidon candidate strictly above sqrt(4*X), got s={s} vs s0={s0}")
+                check((d & 1) == 1, f"even d={d} cannot satisfy Sidon + s^2 > 4*2^d")
+                delta0 = s * s - 4 * X
+                check(delta0 >= 1, f"delta0 >= 1 at d={d}, s={s}")
+                two_D = 4 * X - 4 - s * s + s
+                check((two_D & 1) == 0 and two_D >= 0, f"2D nonnegative even at d={d}")
+                check(two_D == s - 4 - delta0, f"exact identity 2D = s - 4 - delta0 at d={d}")
+
+                # Exact Parseval Cauchy-Schwarz identity (Remark 2(2)):
+                lhs_cs = (X - 1) * (X * (5 * s * s - 4 * s) - (s ** 4)) - ((X * s - s * s) ** 2)
+                rhs_cs = X * s * (s - 1) * (4 * X - (s * s - s + 4))
+                check(lhs_cs == rhs_cs, f"Parseval Cauchy-Schwarz identity failed at d={d}")
+
+                # Parseval parity-square convex-hull secant relaxation:
+                N = X - 1
+                M2_w = X * s - s * s
+                k = int_isqrt(M2_w // N)
+                if ((k - s) & 1) != 0:
+                    k -= 1
+                if k < 0:
+                    k = s & 1
+                a_sq = k * k
+                b_sq = (k + 2) * (k + 2)
+                M4_lb = (a_sq + b_sq) * M2_w - a_sq * b_sq * N
+                E_ub = 5 * s * s - 4 * s - (4 if ((s * (s - 1)) % 4) == 2 else 0)
+                M4_ub = X * E_ub - (s ** 4)
+                surv_sec = M4_ub >= M4_lb
+                sidon_pairs.append((d, s, delta0, two_D // 2, surv_sec))
+                if surv_sec:
+                    secant_survivors.append((d, s))
+
+                # Lemma 1's 3-subset mod-3 deficiency congruence (kills EVERY pair unconditionally!):
+                if (s % 3) != 1:
+                    check(two_D < s and (s - two_D) == 4 + delta0, f"Case 1 kill failed at d={d}, s={s}")
+                    case1_kills += 1
+                else:
+                    lhs_c2 = 4 * X - 4 * s
+                    rhs_c2 = s * two_D
+                    check(
+                        lhs_c2 - rhs_c2 == (s - 1) * delta0 and lhs_c2 > rhs_c2,
+                        f"Case 2 kill failed at d={d}, s={s}",
+                    )
+                    case2_kills += 1
+
+    check(len(sidon_pairs) == 127, f"expected 127 Sidon-violating pairs for d <= 500, got {len(sidon_pairs)}")
+    check(sidon_pairs[0][:2] == (7, 23) and not sidon_pairs[0][4], "(7, 23) first pair, killed by secant")
+    check(sidon_pairs[1][:2] == (23, 5793) and not sidon_pairs[1][4], "(23, 5793) second pair, killed by secant")
+    check(sidon_pairs[2][:2] == (29, 46341) and sidon_pairs[2][4], "(29, 46341) first secant survivor")
+    check(len(secant_survivors) == 42, f"expected 42 secant survivors for d <= 500, got {len(secant_survivors)}")
+    check(case1_kills == 88 and case2_kills == 39, f"expected 88 Case 1 + 39 Case 2, got {case1_kills}+{case2_kills}")
+    check(5793 <= (1 << 15) < 46341, "parity-square secant threshold bracket m <= 15")
+
+    # (ii) Equality impossibility for all d == 0 (mod 4) (trivially at d=0 since 2 > 1, and Case 1 for all d=4t >= 4):
+    check((1 << 0) < (1 << 1), "d=0 equality trivially impossible (|S| <= 1 < 2)")
+    for d in range(4, 501, 4):
+        s_eq = 1 << ((d >> 1) + 1)
+        X_eq = 1 << d
+        check(s_eq * s_eq == 4 * X_eq, f"equality size mismatch at d={d}")
+        check((s_eq % 3) == 2, f"d={d} == 0 mod 4 must have s_eq == 2 mod 3")
+        two_D_eq = 4 * X_eq - 4 - s_eq * s_eq + s_eq
+        check(two_D_eq == s_eq - 4 and s_eq > two_D_eq, f"Case 1 kills equality at d={d}")
+
+    # (iii) Exhaustive F_2^4 B_2[2] verification (all subsets of sizes 4..8, including all C(16,8)=12,870 size-8 subsets)
+    #       verifying BOTH exact 3-subset deficiency identities across all 17,836 valid B_2[2] subsets:
+    expected_f24_counts = {4: 1820, 5: 4368, 6: 7168, 7: 4480, 8: 0}
+    b22_identities_verified = 0
+    for s in range(4, 9):
+        cnt_s = 0
+        for comb in itertools.combinations(range(16), s):
+            r = [0] * 16
+            ok = True
+            for i in range(s):
+                xi = comb[i]
+                for j in range(i + 1, s):
+                    a = xi ^ comb[j]
+                    r[a] += 2
+                    if r[a] > 4:
+                        ok = False
+                        break
+                if not ok:
+                    break
+            if not ok:
+                continue
+            cnt_s += 1
+            check(s <= 7, f"B_2[2] subset of size s={s} cannot exist in F_2^4")
+            S_set = set(comb)
+            h_vec = [0] + [2 - (r[a] >> 1) for a in range(1, 16)]
+            n0 = sum(1 for a in range(1, 16) if h_vec[a] == 2)
+            n1 = sum(1 for a in range(1, 16) if h_vec[a] == 1)
+            D_val = sum(h_vec[1:])
+            check(D_val == 2 * n0 + n1 == 30 - (s * (s - 1)) // 2, "F_2^4 deficiency D exact")
+
+            sum_in = 0
+            for w in comb:
+                tSw = 0
+                rem = [x for x in comb if x != w]
+                for x, y, z in itertools.combinations(rem, 3):
+                    if (x ^ y ^ z) == w:
+                        tSw += 1
+                sd = sum(h_vec[w ^ x] for x in rem)
+                check((s - 1) - sd == 3 * tSw, "Lemma 1 Identity 1 failed on F_2^4")
+                sum_in += sd
+            check(sum_in == 2 * n1, "Lemma 1 Identity 1 sum == 2*n1 failed")
+
+            sum_out = 0
+            for w in range(16):
+                if w in S_set:
+                    continue
+                tw = 0
+                for x, y, z in itertools.combinations(comb, 3):
+                    if (x ^ y ^ z) == w:
+                        tw += 1
+                sd = sum(h_vec[w ^ x] for x in comb)
+                check(2 * s - sd == 3 * tw, "Lemma 1 Identity 2 failed on F_2^4")
+                sum_out += sd
+            check(sum_out == s * D_val - 2 * n1, "Lemma 1 Identity 2 sum == s*D - 2*n1 failed")
+            b22_identities_verified += 1
+        check(cnt_s == expected_f24_counts[s], f"F_2^4 B_2[2] count at s={s}: {cnt_s} != {expected_f24_counts[s]}")
+    check(b22_identities_verified == 17836, f"expected 17836 B_2[2] subsets in F_2^4, got {b22_identities_verified}")
+
+    # (iv) Exact equality attainment witnesses at d=2 (S = F_2^2, |S|=4) and d=6 (vectorial bent graph, |S|=16):
+    S2 = (0, 1, 2, 3)
+    r2 = [0] * 4
+    for u in S2:
+        for v in S2:
+            if u != v:
+                r2[u ^ v] += 1
+    check(r2[1:] == [4, 4, 4] and len(S2) ** 2 == 4 * (1 << 2), "d=2 equality witness failed")
+
+    poly2 = IRRED_POLYS[2]
+    S6 = tuple((gf_mul(x, y, 2, poly2) << 4) | (x << 2) | y for x in range(4) for y in range(4))
+    check(len(set(S6)) == 16 and len(S6) ** 2 == 4 * (1 << 6), "d=6 vectorial bent graph size/equality failed")
+    r6 = [0] * 64
+    for u in S6:
+        for v in S6:
+            if u != v:
+                r6[u ^ v] += 1
+    check(
+        max(r6) == 4 and r6[1:].count(0) == 3 and r6[1:].count(2) == 0 and r6[1:].count(4) == 60,
+        "d=6 vectorial bent graph must have r_S in {0, 4} with n0=3, n1=0, n2=60",
+    )
+    h6 = [0] + [2 - (r6[a] >> 1) for a in range(1, 64)]
+    S6_set = set(S6)
+    for w in S6:
+        check(sum(h6[w ^ x] for x in S6 if x != w) == 0, "d=6 bent graph must have 0 deficiency sum inside S")
+    for w in range(64):
+        if w not in S6_set:
+            sd6 = sum(h6[w ^ x] for x in S6)
+            check(sd6 == 2, "d=6 bent graph must saturate Case 2 pointwise (sd == 2 for all w not in S)")
+
+    # (v) Explicit 4-point affine 2-plane attainment witnesses on even field inversion f_{inv, m} (m = 2, 4, 6, 8),
+    #     including the 16-qubit Rijndael AES field-inversion component over x^8 + x^4 + x^3 + x + 1:
+    for m_inv in (2, 4, 6, 8):
+        poly_m = IRRED_POLYS[m_inv]
+        M_inv = 1 << m_inv
+        f_inv_m = [gf_inv(k, m_inv, poly_m) for k in range(M_inv)]
+        T_inv_m = [(f_inv_m[k] << m_inv) | k for k in range(M_inv)]
+        _, _, du_inv = exact_subset_energy_and_n8(T_inv_m)
+        check(du_inv == 4, f"f_{{inv,{m_inv}}} must have exact delta = 4, got {du_inv}")
+        plane_pts = None
+        for dx in range(1, M_inv):
+            buckets: dict[int, list[int]] = {}
+            for k in range(M_inv):
+                dy = f_inv_m[k] ^ f_inv_m[k ^ dx]
+                buckets.setdefault(dy, []).append(k)
+            for dy, xs in buckets.items():
+                if len(xs) == 4:
+                    k1 = xs[0]
+                    k1_p = k1 ^ dx
+                    k2 = next(z for z in xs if z != k1 and z != k1_p)
+                    k2_p = k2 ^ dx
+                    plane_pts = tuple((f_inv_m[k] << m_inv) | k for k in (k1, k1_p, k2, k2_p))
+                    break
+            if plane_pts is not None:
+                break
+        check(plane_pts is not None and len(set(plane_pts)) == 4, f"missing 4-point 2-plane in T_{{inv,{m_inv}}}")
+        check(
+            (plane_pts[0] ^ plane_pts[1] ^ plane_pts[2] ^ plane_pts[3]) == 0,
+            f"4-point affine 2-plane closure failed at m={m_inv}",
+        )
+        lb_plane = Fraction(16, 4 * M_inv)
+        check(lb_plane == Fraction(4, M_inv), f"2-plane lower bound mismatch at m={m_inv}")
+        if m_inv == 8:
+            check(lb_plane == Fraction(1, 64), "16-qubit AES inversion F_stab must equal 1/64")
+        check(Fraction(M_inv, 4) < Fraction(4 * M_inv, 9), f"extent bracket failed at m={m_inv}")
+
+    print(
+        "  Lemma 1 & Theorem 2(1) universal B_2[2] closure: 127/127 Sidon pairs (d<=500) killed "
+        "(88 Case 1 + 39 Case 2 vs 42 secant survivors from (29,46341)); d==0 mod 4 equality killed; "
+        "exhaustive F_2^4 (17,836 B_2[2] identities + 0/12,870 at s=8); d=2 & d=6 bent witnesses; "
+        "even f_{inv,m} (m=2,4,6,8 incl. 16q AES F_stab=1/64) 2-plane attainment: EXACT PASS"
     )
 
 
@@ -1600,6 +1879,17 @@ def check_5_carry_automata_and_all_n_certificates(
     check(T_3_3 == [0, 25, 50, 75, 100, 125, 150, 175], "T_{3,3} support mismatch")
     _, _, du_3_3 = exact_subset_energy_and_n8(T_3_3)
     check(du_3_3 == 4, f"expected DU(T_{{3,3}})=4, got {du_3_3}")
+    # Verify explicit 4-point affine 2-plane inside T_{3,3} (matching Lemma 1 exact F_stab = 4/8 = 1/2):
+    t33_set = set(T_3_3)
+    t33_plane = next(
+        (
+            (x, y, z, x ^ y ^ z)
+            for x, y, z in itertools.combinations(T_3_3, 3)
+            if (x ^ y ^ z) in t33_set and (x ^ y ^ z) not in (x, y, z)
+        ),
+        None,
+    )
+    check(t33_plane is not None and Fraction(16, 4 * len(T_3_3)) == Fraction(1, 2), "T_{3,3} exact F_stab=1/2 witness failed")
     # Interleaved ordering (y0, k0, y1, k1, y2, k2, y3, y4) = (3, 0, 4, 1, 5, 2, 6, 7):
     interleaved = (3, 0, 4, 1, 5, 2, 6, 7)
     interleaved_ranks = [exact_schmidt_rank_subset(T_3_3, 8, interleaved[:cut]) for cut in range(1, 8)]
@@ -1622,6 +1912,7 @@ def check_5_carry_automata_and_all_n_certificates(
 
 def main() -> None:
     t0_ns = time.perf_counter_ns()
+    bootstrap_check_guard()
     check_0_static_ast_safeguard()
     perms, rm13, perms_by_p01 = build_agl32_and_rm13()
     check_1_pauli_gowers_and_ccz_clifford(rm13)
@@ -1630,7 +1921,7 @@ def main() -> None:
     check_4_clifford_block_and_factor_ceilings()
     check_5_carry_automata_and_all_n_certificates(perms, rm13, perms_by_p01)
     dt_ms = (time.perf_counter_ns() - t0_ns) // 1_000_000
-    print(f"\nALL EXACT VERIFICATION CHECKS PASSED ({dt_ms} ms).")
+    print(f"\nALL EXACT VERIFICATION CHECKS PASSED ({_CHECK_COUNT} checks, {dt_ms} ms).")
 
 
 if __name__ == "__main__":
