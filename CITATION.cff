@@ -7,6 +7,7 @@ authors:
     affiliation: Quantyra Inc.
     orcid: "https://orcid.org/0009-0002-9123-7435"
 version: "1.0.0"
+doi: "10.5281/zenodo.25362444"
 license: CC-BY-4.0
 url: "https://github.com/Quantyra/apn-optimal-stabilizer-magic"
 repository-code: "https://github.com/Quantyra/apn-optimal-stabilizer-magic"
@@ -21,4 +22,5 @@ preferred-citation:
       affiliation: Quantyra Inc.
       orcid: "https://orcid.org/0009-0002-9123-7435"
   year: 2026
+  doi: "10.5281/zenodo.25362444"
   notes: "Informal AI-assisted mathematical preprint with exact integer/Fraction executable Python checks; not Lean-formalized or peer-reviewed; ordinary BPP versus BQP remains strictly open."
